@@ -1,0 +1,1 @@
+savedcmd_hcodec_probe.ko := aarch64-linux-gnu-ld -r -EL  -maarch64elf -z noexecstack --no-warn-rwx-segments --build-id=sha1  -T /kw/scripts/module.lds -o hcodec_probe.ko hcodec_probe.o hcodec_probe.mod.o .module-common.o
