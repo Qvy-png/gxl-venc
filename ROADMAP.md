@@ -38,6 +38,9 @@ validation), posting to lore/forgejo PRs, touching the wall panel .104 or any ot
 - **Next step**: build instrumented ko (podman recipe in skill), arm watchdog, deploy,
   run instrumented smoke (640x480 NV12 30f), read `amvenc_stg` lines → locate the stall
   (ho = queue→pickup latency is the prime suspect for the loopgap).
+- Bench harness for P-verification: `~/.hermes/scripts/bench-enc.sh` (contention-guarded
+  resolution ladder + bitrate check; writes /tmp/b_*.mp4 on board). Smoke harness:
+  `~/.hermes/scripts/enc-smoke.sh`. Reuse before writing new test scripts.
 
 ## Worklog (append-only, newest last)
 
