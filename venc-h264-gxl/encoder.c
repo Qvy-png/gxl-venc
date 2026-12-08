@@ -3577,11 +3577,13 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 
 	ie_me_mode = (0 & ME_PIXEL_MODE_MASK) << ME_PIXEL_MODE_SHIFT;
 	avc_prot_init(wq, NULL, wq->pic.init_qppicture, true);
-	if (request_irq(encode_manager.irq_num, enc_isr, IRQF_SHARED,
-		"enc-irq", (void *)&encode_manager) == 0)
-		encode_manager.irq_requested = true;
-	else
-		encode_manager.irq_requested = false;
+	if (!encode_manager.irq_requested) {
+		if (request_irq(encode_manager.irq_num, enc_isr, IRQF_SHARED,
+			"enc-irq", (void *)&encode_manager) == 0)
+			encode_manager.irq_requested = true;
+		else
+			encode_manager.irq_requested = false;
+	}
 
 	/* decoder buffer , need set before each frame start */
 	avc_init_dblk_buffer(wq->mem.dblk_buf_canvas);
@@ -4742,6 +4744,18 @@ static s32 encode_wq_init(void)
 		enc_pr(LOG_ERROR, "encode create thread error.\n");
 		return -1;
 	}
+	/* Register the completion IRQ once, at manager init. The V4L2
+	 * wrapper path never reaches amvenc_avc_start(), so the
+	 * per-instance request_irq there cannot be the only hook-up;
+	 * without this, every frame falls through the hw_complete
+	 * timeout instead of being IRQ-completed.
+	 */
+	if (request_irq(encode_manager.irq_num, enc_isr, IRQF_SHARED,
+			"enc-irq", (void *)&encode_manager) == 0)
+		encode_manager.irq_requested = true;
+	else
+		enc_pr(LOG_ERROR, "enc: request_irq(%d) failed\n",
+		       encode_manager.irq_num);
 	return 0;
 }
 
