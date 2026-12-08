@@ -659,7 +659,10 @@ static const char *select_ucode(u32 ucode_index)
 		break;
 	}
 	#else
-	if (ucode_index == UCODE_MODE_FULL)
+	/* GXL/GXBB silicon can only run the CAVLC ucode; a client's FULL
+	 * request must not select the G12A blob (firmware file absent -> -2).
+	 */
+	if (ucode_index == UCODE_MODE_FULL && get_cpu_type() >= MESON_CPU_MAJOR_ID_G12A)
 		ucode = UCODE_G12A;
 	else
 		ucode = UCODE_GXL;
