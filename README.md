@@ -32,8 +32,8 @@ bring-up. Encoder is a pure out-of-tree module.
 - ✅ **FIRST HW ENCODE (2026-12-08)**: module insmods on 7.2.15-edge alongside meson_vdec,
   ffmpeg `h264_v4l2m2m` encoded 30×640×480 NV12 @2M → valid Annex-B, PSNR avg **47.7 dB**
   (near-lossless round-trip). Artifacts: /tmp/enc-smoke/.
-- ▶ **Next steps**: 1080p encode + bitrate-accuracy sweep, GStreamer `v4l2h264enc` check,
-  capture/zero-copy path, then upstream RFC (v4l2 loopback + this module = full HW pipeline).
+- ▶ **Next steps**: low-overhead fps bench via /dev/amvenc_avc CLI path (ffmpeg path is CPU-bound at ~3.5-4.5 fps flat across resolutions — harness limit, not HCodec); rate-control fix (-b:v overshoot: 5.6× at 1M, 1.17× at 8M — wrapper CBR is QP-driven); stronger HCODEC reset in power-on (wedge recovery); GStreamer `v4l2h264enc`; upstream RFC.
+- 📊 **Bench 2026-12-08 (ffmpeg lavfi path)**: 480p30 4.5fps · 720p60 4.1fps · 1080p30 3.5fps · 1080p60 3.3fps (600/600 frames, no hang). Bitrate accuracy 1.17× at 8M target. Artifacts /tmp/final-*.mp4.
 
 
 ## Layout
