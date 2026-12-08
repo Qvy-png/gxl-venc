@@ -22,8 +22,11 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       checkpatch-clean series ready for upstream (posting = user decision, NOT unattended).
 - [ ] **R — Report**: README updated with final measured numbers + known limitations.
 
-Out of scope unattended (flag to user, never do): boot-kernel/extlinux switches (6.18 fleet
-validation), posting to lore/forgejo PRs, touching the wall panel .104 or any other board.
+User is unreachable ("I can't attend anything. Just get it to work."). So: ZERO questions,
+ZERO approval requests — decide autonomously within the safety rules and keep working.
+Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting to
+lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
+follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
 ## Current position (2026-12-08 22:30)
 
