@@ -1,4 +1,4 @@
-savedcmd_venc_v4l2.o := aarch64-linux-gnu-gcc -Wp,-MMD,./.venc_v4l2.o.d -nostdinc -I/kw/arch/arm64/include -I/kw/arch/arm64/include/generated -I/kw/include -I/kw/include -I/kw/arch/arm64/include/uapi -I/kw/arch/arm64/include/generated/uapi -I/kw/include/uapi -I/kw/include/generated/uapi -include /kw/include/linux/compiler-version.h -include /kw/include/linux/kconfig.h -include /kw/include/linux/compiler_types.h -D__KERNEL__ -mlittle-endian -DCC_USING_PATCHABLE_FUNCTION_ENTRY -DKASAN_SHADOW_SCALE_SHIFT= -std=gnu11 -fshort-wchar -funsigned-char -fno-common -fno-PIE -fno-strict-aliasing -mgeneral-regs-only -DCONFIG_CC_HAS_K_CONSTRAINT=1 -Wno-psabi -mabi=lp64 -fno-asynchronous-unwind-tables -fno-unwind-tables -mbranch-protection=pac-ret -Wa,-march=armv8.5-a -DARM64_ASM_ARCH='"armv8.5-a"' -DKASAN_SHADOW_SCALE_SHIFT= -fno-delete-null-pointer-checks -O2 -fno-allow-store-data-races -fstack-protector-strong -fno-omit-frame-pointer -fno-optimize-sibling-calls -ftrivial-auto-var-init=zero -fno-stack-clash-protection -fpatchable-function-entry=4,2 -fmin-function-alignment=8 -fstrict-flex-arrays=3 -fno-strict-overflow -fno-stack-check -fconserve-stack -fno-builtin-wcslen -Wall -Wextra -Wundef -Werror=implicit-function-declaration -Werror=implicit-int -Werror=return-type -Werror=strict-prototypes -Wno-format-security -Wno-trigraphs -Wno-frame-address -Wno-address-of-packed-member -Wmissing-declarations -Wmissing-prototypes -Wframe-larger-than=2048 -Wno-main -Wno-dangling-pointer -Wvla-larger-than=1 -Wno-pointer-sign -Wcast-function-type -Wno-array-bounds -Wno-stringop-overflow -Wno-alloc-size-larger-than -Wimplicit-fallthrough=5 -Werror=date-time -Werror=incompatible-pointer-types -Werror=designated-init -Wenum-conversion -Wunused -Wno-unused-but-set-variable -Wno-unused-const-variable -Wno-packed-not-aligned -Wno-format-overflow -Wno-format-truncation -Wno-stringop-truncation -Wno-override-init -Wno-missing-field-initializers -Wno-type-limits -Wno-shift-negative-value -Wno-maybe-uninitialized -Wno-sign-compare -Wno-unused-parameter -g -gdwarf-5 -mstack-protector-guard=sysreg -mstack-protector-guard-reg=sp_el0 -mstack-protector-guard-offset=1336  -DMODULE  -DKBUILD_BASENAME='"venc_v4l2"' -DKBUILD_MODNAME='"amvenc_avc_gxl"' -D__KBUILD_MODNAME=kmod_amvenc_avc_gxl -c -o venc_v4l2.o venc_v4l2.c  
+savedcmd_venc_v4l2.o := aarch64-linux-gnu-gcc -Wp,-MMD,./.venc_v4l2.o.d -nostdinc -I/kw/arch/arm64/include -I/kw/arch/arm64/include/generated -I/kw/include -I/kw/include -I/kw/arch/arm64/include/uapi -I/kw/arch/arm64/include/generated/uapi -I/kw/include/uapi -I/kw/include/generated/uapi -include /kw/include/linux/compiler-version.h -include /kw/include/linux/kconfig.h -include /kw/include/linux/compiler_types.h -D__KERNEL__ -mlittle-endian -DCC_USING_PATCHABLE_FUNCTION_ENTRY -DKASAN_SHADOW_SCALE_SHIFT= -fshort-wchar -funsigned-char -fno-common -fno-PIE -fno-strict-aliasing -std=gnu11 -fms-extensions -mgeneral-regs-only -DCONFIG_CC_HAS_K_CONSTRAINT=1 -Wno-psabi -mabi=lp64 -fno-asynchronous-unwind-tables -fno-unwind-tables -mbranch-protection=pac-ret -Wa,-march=armv8.5-a -DARM64_ASM_ARCH='"armv8.5-a"' -DKASAN_SHADOW_SCALE_SHIFT= -fno-delete-null-pointer-checks -O2 -fno-allow-store-data-races -fstack-protector-strong -fno-omit-frame-pointer -fno-optimize-sibling-calls -ftrivial-auto-var-init=zero -fno-stack-clash-protection -fpatchable-function-entry=4,2 -fmin-function-alignment=8 -fstrict-flex-arrays=3 -fno-strict-overflow -fno-stack-check -fconserve-stack -fno-builtin-wcslen -Wall -Wextra -Wundef -Werror=implicit-function-declaration -Werror=implicit-int -Werror=return-type -Werror=strict-prototypes -Wno-format-security -Wno-trigraphs -Wno-frame-address -Wno-address-of-packed-member -Wmissing-declarations -Wmissing-prototypes -Wframe-larger-than=1024 -Wno-main -Wno-type-limits -Wno-dangling-pointer -Wvla-larger-than=1 -Wno-pointer-sign -Wcast-function-type -Wno-array-bounds -Wno-stringop-overflow -Wno-alloc-size-larger-than -Wimplicit-fallthrough=5 -Werror=date-time -Werror=incompatible-pointer-types -Werror=designated-init -Wenum-conversion -Wunused -Wno-unused-but-set-variable -Wno-unused-const-variable -Wno-packed-not-aligned -Wno-format-overflow -Wno-format-truncation -Wno-stringop-truncation -Wno-override-init -Wno-missing-field-initializers -Wno-shift-negative-value -Wno-maybe-uninitialized -Wno-sign-compare -Wno-unused-parameter -g -gdwarf-5 -mstack-protector-guard=sysreg -mstack-protector-guard-reg=sp_el0 -mstack-protector-guard-offset=1376  -DMODULE  -DKBUILD_BASENAME='"venc_v4l2"' -DKBUILD_MODNAME='"amvenc_avc_gxl"' -D__KBUILD_MODNAME=amvenc_avc_gxl -c -o venc_v4l2.o venc_v4l2.c  
 
 source_venc_v4l2.o := venc_v4l2.c
 
@@ -22,10 +22,13 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/KCSAN) \
     $(wildcard include/config/CC_HAS_ASSUME) \
     $(wildcard include/config/CC_HAS_COUNTED_BY) \
+    $(wildcard include/config/FORTIFY_SOURCE) \
+    $(wildcard include/config/UBSAN_BOUNDS) \
+    $(wildcard include/config/CC_HAS_COUNTED_BY_PTR) \
     $(wildcard include/config/CC_HAS_MULTIDIMENSIONAL_NONSTRING) \
-    $(wildcard include/config/UBSAN_INTEGER_WRAP) \
     $(wildcard include/config/CFI) \
     $(wildcard include/config/ARCH_USES_CFI_GENERIC_LLVM_PASS) \
+    $(wildcard include/config/CC_HAS_BROKEN_COUNTED_BY_REF) \
     $(wildcard include/config/CC_HAS_ASM_INLINE) \
   /kw/include/linux/compiler-context-analysis.h \
   /kw/include/linux/compiler_attributes.h \
@@ -38,6 +41,8 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ARM64_PTR_AUTH_KERNEL) \
     $(wildcard include/config/ARM64_PTR_AUTH) \
     $(wildcard include/config/BUILTIN_RETURN_ADDRESS_STRIPS_PAC) \
+  /kw/arch/arm64/include/generated/asm/percpu_types.h \
+  /kw/include/asm-generic/percpu_types.h \
   /kw/include/linux/module.h \
     $(wildcard include/config/MODULES) \
     $(wildcard include/config/SYSFS) \
@@ -75,7 +80,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/TRACE_BRANCH_PROFILING) \
     $(wildcard include/config/PROFILE_ALL_BRANCHES) \
     $(wildcard include/config/OBJTOOL) \
-    $(wildcard include/config/64BIT) \
   /kw/arch/arm64/include/asm/rwonce.h \
     $(wildcard include/config/LTO) \
   /kw/include/asm-generic/rwonce.h \
@@ -87,6 +91,7 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/UID16) \
     $(wildcard include/config/ARCH_DMA_ADDR_T_64BIT) \
     $(wildcard include/config/PHYS_ADDR_T_64BIT) \
+    $(wildcard include/config/64BIT) \
     $(wildcard include/config/ARCH_32BIT_USTAT_F_TINODE) \
   /kw/include/uapi/linux/types.h \
   /kw/arch/arm64/include/generated/uapi/asm/types.h \
@@ -114,7 +119,6 @@ deps_venc_v4l2.o := \
   /kw/arch/arm64/include/asm/alternative-macros.h \
   /kw/include/vdso/bits.h \
   /kw/arch/arm64/include/asm/cpucaps.h \
-    $(wildcard include/config/ARM64_PAN) \
     $(wildcard include/config/ARM64_EPAN) \
     $(wildcard include/config/ARM64_SVE) \
     $(wildcard include/config/ARM64_SME) \
@@ -131,11 +135,12 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ARM64_ERRATUM_2645198) \
     $(wildcard include/config/ARM64_ERRATUM_2658417) \
     $(wildcard include/config/CAVIUM_ERRATUM_23154) \
-    $(wildcard include/config/NVIDIA_CARMEL_CNP_ERRATUM) \
+    $(wildcard include/config/ARM64_WORKAROUND_DISABLE_CNP) \
     $(wildcard include/config/ARM64_WORKAROUND_REPEAT_TLBI) \
     $(wildcard include/config/ARM64_ERRATUM_3194386) \
     $(wildcard include/config/ARM64_ERRATUM_4193714) \
     $(wildcard include/config/HW_PERF_EVENTS) \
+    $(wildcard include/config/ARM64_LSUI) \
   /kw/arch/arm64/include/generated/asm/cpucap-defs.h \
   /kw/arch/arm64/include/asm/insn-def.h \
   /kw/arch/arm64/include/asm/brk-imm.h \
@@ -180,7 +185,6 @@ deps_venc_v4l2.o := \
   /kw/arch/arm64/include/asm/atomic.h \
   /kw/arch/arm64/include/asm/cmpxchg.h \
   /kw/arch/arm64/include/asm/lse.h \
-    $(wildcard include/config/ARM64_LSE_ATOMICS) \
   /kw/arch/arm64/include/asm/atomic_ll_sc.h \
     $(wildcard include/config/CC_HAS_K_CONSTRAINT) \
   /kw/include/linux/export.h \
@@ -199,14 +203,44 @@ deps_venc_v4l2.o := \
   /kw/include/linux/atomic/atomic-long.h \
   /kw/include/linux/atomic/atomic-instrumented.h \
   /kw/include/linux/instrumented.h \
-  /kw/include/linux/kmsan-checks.h \
-    $(wildcard include/config/KMSAN) \
-  /kw/include/asm-generic/bitops/instrumented-atomic.h \
-  /kw/include/asm-generic/bitops/lock.h \
-  /kw/include/asm-generic/bitops/instrumented-lock.h \
-  /kw/include/asm-generic/bitops/non-atomic.h \
-  /kw/include/asm-generic/bitops/non-instrumented-non-atomic.h \
-  /kw/include/asm-generic/bitops/le.h \
+    $(wildcard include/config/DEBUG_ATOMIC) \
+    $(wildcard include/config/DEBUG_ATOMIC_LARGEST_ALIGN) \
+  /kw/include/linux/bug.h \
+    $(wildcard include/config/PRINTK) \
+    $(wildcard include/config/BUG_ON_DATA_CORRUPTION) \
+  /kw/arch/arm64/include/asm/bug.h \
+  /kw/arch/arm64/include/asm/asm-bug.h \
+    $(wildcard include/config/DEBUG_BUGVERBOSE) \
+  /kw/include/asm-generic/bug.h \
+    $(wildcard include/config/DEBUG_BUGVERBOSE_DETAILED) \
+    $(wildcard include/config/BUG) \
+    $(wildcard include/config/GENERIC_BUG_RELATIVE_POINTERS) \
+  /kw/include/linux/instrumentation.h \
+    $(wildcard include/config/NOINSTR_VALIDATION) \
+  /kw/include/linux/once_lite.h \
+  /kw/include/linux/panic.h \
+    $(wildcard include/config/PANIC_TIMEOUT) \
+  /kw/include/linux/stdarg.h \
+  /kw/include/linux/printk.h \
+    $(wildcard include/config/MESSAGE_LOGLEVEL_DEFAULT) \
+    $(wildcard include/config/CONSOLE_LOGLEVEL_DEFAULT) \
+    $(wildcard include/config/CONSOLE_LOGLEVEL_QUIET) \
+    $(wildcard include/config/EARLY_PRINTK) \
+    $(wildcard include/config/DYNAMIC_DEBUG) \
+  /kw/include/linux/kern_levels.h \
+  /kw/include/linux/ratelimit_types.h \
+  /kw/include/uapi/linux/param.h \
+  /kw/arch/arm64/include/uapi/asm/param.h \
+  /kw/include/asm-generic/param.h \
+    $(wildcard include/config/HZ) \
+  /kw/include/uapi/asm-generic/param.h \
+  /kw/include/linux/spinlock_types_raw.h \
+    $(wildcard include/config/DEBUG_SPINLOCK) \
+    $(wildcard include/config/DEBUG_LOCK_ALLOC) \
+  /kw/arch/arm64/include/asm/spinlock_types.h \
+  /kw/include/asm-generic/qspinlock_types.h \
+    $(wildcard include/config/NR_CPUS) \
+  /kw/include/asm-generic/qrwlock_types.h \
   /kw/arch/arm64/include/uapi/asm/byteorder.h \
   /kw/include/linux/byteorder/little_endian.h \
   /kw/include/uapi/linux/byteorder/little_endian.h \
@@ -215,11 +249,11 @@ deps_venc_v4l2.o := \
   /kw/arch/arm64/include/generated/uapi/asm/swab.h \
   /kw/include/uapi/asm-generic/swab.h \
   /kw/include/linux/byteorder/generic.h \
-  /kw/include/asm-generic/bitops/ext2-atomic-setbit.h \
-  /kw/include/linux/kasan-enabled.h \
-    $(wildcard include/config/ARCH_DEFER_KASAN) \
-    $(wildcard include/config/KASAN) \
-  /kw/include/linux/static_key.h \
+  /kw/include/linux/lockdep_types.h \
+    $(wildcard include/config/PROVE_RAW_LOCK_NESTING) \
+    $(wildcard include/config/LOCKDEP) \
+    $(wildcard include/config/LOCK_STAT) \
+  /kw/include/linux/dynamic_debug.h \
   /kw/include/linux/jump_label.h \
     $(wildcard include/config/HAVE_ARCH_JUMP_LABEL_RELATIVE) \
   /kw/include/linux/cleanup.h \
@@ -230,6 +264,19 @@ deps_venc_v4l2.o := \
   /kw/include/linux/args.h \
   /kw/arch/arm64/include/asm/jump_label.h \
   /kw/arch/arm64/include/asm/insn.h \
+  /kw/include/linux/kmsan-checks.h \
+    $(wildcard include/config/KMSAN) \
+  /kw/include/asm-generic/bitops/instrumented-atomic.h \
+  /kw/include/asm-generic/bitops/lock.h \
+  /kw/include/asm-generic/bitops/instrumented-lock.h \
+  /kw/include/asm-generic/bitops/non-atomic.h \
+  /kw/include/asm-generic/bitops/non-instrumented-non-atomic.h \
+  /kw/include/asm-generic/bitops/le.h \
+  /kw/include/asm-generic/bitops/ext2-atomic-setbit.h \
+  /kw/include/linux/kasan-enabled.h \
+    $(wildcard include/config/ARCH_DEFER_KASAN) \
+    $(wildcard include/config/KASAN) \
+  /kw/include/linux/static_key.h \
   /kw/arch/arm64/include/asm/cputype.h \
   /kw/arch/arm64/include/asm/sysreg.h \
     $(wildcard include/config/BROKEN_GAS_INST) \
@@ -257,11 +304,6 @@ deps_venc_v4l2.o := \
   /kw/include/linux/time32.h \
   /kw/include/linux/timex.h \
   /kw/include/uapi/linux/timex.h \
-  /kw/include/uapi/linux/param.h \
-  /kw/arch/arm64/include/uapi/asm/param.h \
-  /kw/include/asm-generic/param.h \
-    $(wildcard include/config/HZ) \
-  /kw/include/uapi/asm-generic/param.h \
   /kw/arch/arm64/include/asm/timex.h \
   /kw/arch/arm64/include/asm/arch_timer.h \
     $(wildcard include/config/ARM_ARCH_TIMER_OOL_WORKAROUND) \
@@ -275,41 +317,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ARM64_HW_AFDBM) \
     $(wildcard include/config/ARM64_AMU_EXTN) \
     $(wildcard include/config/ARM64_LPA2) \
-  /kw/include/linux/bug.h \
-    $(wildcard include/config/PRINTK) \
-    $(wildcard include/config/BUG_ON_DATA_CORRUPTION) \
-  /kw/arch/arm64/include/asm/bug.h \
-  /kw/arch/arm64/include/asm/asm-bug.h \
-    $(wildcard include/config/DEBUG_BUGVERBOSE) \
-  /kw/include/asm-generic/bug.h \
-    $(wildcard include/config/BUG) \
-    $(wildcard include/config/GENERIC_BUG_RELATIVE_POINTERS) \
-  /kw/include/linux/instrumentation.h \
-    $(wildcard include/config/NOINSTR_VALIDATION) \
-  /kw/include/linux/once_lite.h \
-  /kw/include/linux/panic.h \
-    $(wildcard include/config/PANIC_TIMEOUT) \
-  /kw/include/linux/stdarg.h \
-  /kw/include/linux/printk.h \
-    $(wildcard include/config/MESSAGE_LOGLEVEL_DEFAULT) \
-    $(wildcard include/config/CONSOLE_LOGLEVEL_DEFAULT) \
-    $(wildcard include/config/CONSOLE_LOGLEVEL_QUIET) \
-    $(wildcard include/config/EARLY_PRINTK) \
-    $(wildcard include/config/DYNAMIC_DEBUG) \
-  /kw/include/linux/kern_levels.h \
-  /kw/include/linux/ratelimit_types.h \
-  /kw/include/linux/spinlock_types_raw.h \
-    $(wildcard include/config/DEBUG_SPINLOCK) \
-    $(wildcard include/config/DEBUG_LOCK_ALLOC) \
-  /kw/arch/arm64/include/asm/spinlock_types.h \
-  /kw/include/asm-generic/qspinlock_types.h \
-    $(wildcard include/config/NR_CPUS) \
-  /kw/include/asm-generic/qrwlock_types.h \
-  /kw/include/linux/lockdep_types.h \
-    $(wildcard include/config/PROVE_RAW_LOCK_NESTING) \
-    $(wildcard include/config/LOCKDEP) \
-    $(wildcard include/config/LOCK_STAT) \
-  /kw/include/linux/dynamic_debug.h \
   /kw/include/linux/kernel.h \
     $(wildcard include/config/PREEMPT_VOLUNTARY_BUILD) \
     $(wildcard include/config/PREEMPT_DYNAMIC) \
@@ -322,7 +329,6 @@ deps_venc_v4l2.o := \
   /kw/include/linux/align.h \
   /kw/include/vdso/align.h \
   /kw/include/linux/array_size.h \
-  /kw/include/linux/hex.h \
   /kw/include/linux/kstrtox.h \
   /kw/include/linux/log2.h \
     $(wildcard include/config/ARCH_HAS_ILOG2_U32) \
@@ -347,7 +353,6 @@ deps_venc_v4l2.o := \
   /kw/include/linux/find.h \
   /kw/include/linux/string.h \
     $(wildcard include/config/BINARY_PRINTF) \
-    $(wildcard include/config/FORTIFY_SOURCE) \
   /kw/include/uapi/linux/string.h \
   /kw/arch/arm64/include/asm/string.h \
     $(wildcard include/config/ARCH_HAS_UACCESS_FLUSHCACHE) \
@@ -359,7 +364,6 @@ deps_venc_v4l2.o := \
   /kw/include/linux/threads.h \
     $(wildcard include/config/BASE_SMALL) \
   /kw/include/linux/gfp_types.h \
-    $(wildcard include/config/SLAB_OBJ_EXT) \
   /kw/include/linux/numa.h \
     $(wildcard include/config/NUMA_KEEP_MEMINFO) \
     $(wildcard include/config/NUMA) \
@@ -418,8 +422,9 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ARM) \
   /kw/include/linux/uuid.h \
   /kw/arch/arm64/include/asm/rsi_smc.h \
+  /kw/arch/arm64/include/generated/asm/kernel-hwcap.h \
   /kw/include/linux/percpu.h \
-    $(wildcard include/config/RANDOM_KMALLOC_CACHES) \
+    $(wildcard include/config/KMALLOC_PARTITION_CACHES) \
     $(wildcard include/config/PAGE_SIZE_4KB) \
     $(wildcard include/config/NEED_PER_CPU_PAGE_FIRST_CHUNK) \
     $(wildcard include/config/HAVE_SETUP_PER_CPU_AREA) \
@@ -450,6 +455,7 @@ deps_venc_v4l2.o := \
   /kw/include/linux/restart_block.h \
   /kw/arch/arm64/include/asm/current.h \
   /kw/arch/arm64/include/asm/thread_info.h \
+    $(wildcard include/config/ARM64_MPAM) \
   /kw/arch/arm64/include/asm/stack_pointer.h \
   /kw/arch/arm64/include/asm/percpu.h \
   /kw/include/asm-generic/percpu.h \
@@ -495,6 +501,7 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/PREEMPT_RCU) \
     $(wildcard include/config/TASKS_RCU) \
     $(wildcard include/config/TASKS_TRACE_RCU) \
+    $(wildcard include/config/TRIVIAL_PREEMPT_RCU) \
     $(wildcard include/config/MEMCG_V1) \
     $(wildcard include/config/LRU_GEN) \
     $(wildcard include/config/COMPAT_BRK) \
@@ -525,12 +532,10 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/TASK_XACCT) \
     $(wildcard include/config/CPUSETS) \
     $(wildcard include/config/X86_CPU_RESCTRL) \
-    $(wildcard include/config/FUTEX) \
     $(wildcard include/config/PERF_EVENTS) \
     $(wildcard include/config/NUMA_BALANCING) \
-    $(wildcard include/config/RSEQ) \
-    $(wildcard include/config/DEBUG_RSEQ) \
-    $(wildcard include/config/SCHED_MM_CID) \
+    $(wildcard include/config/SCHED_CACHE) \
+    $(wildcard include/config/ARCH_HAS_LAZY_MMU_MODE) \
     $(wildcard include/config/FAULT_INJECTION) \
     $(wildcard include/config/LATENCYTOP) \
     $(wildcard include/config/FUNCTION_GRAPH_TRACER) \
@@ -542,7 +547,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/BPF_SYSCALL) \
     $(wildcard include/config/KSTACK_ERASE) \
     $(wildcard include/config/KSTACK_ERASE_METRICS) \
-    $(wildcard include/config/RANDOMIZE_KSTACK_OFFSET) \
     $(wildcard include/config/X86_MCE) \
     $(wildcard include/config/KRETPROBES) \
     $(wildcard include/config/RETHOOK) \
@@ -552,6 +556,7 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/USER_EVENTS) \
     $(wildcard include/config/UNWIND_USER) \
     $(wildcard include/config/SCHED_PROXY_EXEC) \
+    $(wildcard include/config/SCHED_MM_CID) \
   /kw/include/uapi/linux/sched.h \
   /kw/arch/arm64/include/asm/processor.h \
     $(wildcard include/config/KUSER_HELPERS) \
@@ -571,6 +576,16 @@ deps_venc_v4l2.o := \
   /kw/arch/arm64/include/asm/spectre.h \
   /kw/arch/arm64/include/asm/fpsimd.h \
   /kw/arch/arm64/include/uapi/asm/sigcontext.h \
+  /kw/include/linux/futex_types.h \
+    $(wildcard include/config/FUTEX) \
+    $(wildcard include/config/FUTEX_PRIVATE_HASH) \
+    $(wildcard include/config/FUTEX_ROBUST_UNLOCK) \
+  /kw/include/linux/mutex_types.h \
+    $(wildcard include/config/MUTEX_SPIN_ON_OWNER) \
+    $(wildcard include/config/DEBUG_MUTEXES) \
+  /kw/include/linux/osq_lock.h \
+  /kw/include/linux/spinlock_types.h \
+  /kw/include/linux/rwlock_types.h \
   /kw/include/linux/pid_types.h \
   /kw/include/linux/sem_types.h \
   /kw/include/linux/shm.h \
@@ -581,12 +596,6 @@ deps_venc_v4l2.o := \
   /kw/arch/arm64/include/asm/shmparam.h \
   /kw/include/asm-generic/shmparam.h \
   /kw/include/linux/kmsan_types.h \
-  /kw/include/linux/mutex_types.h \
-    $(wildcard include/config/MUTEX_SPIN_ON_OWNER) \
-    $(wildcard include/config/DEBUG_MUTEXES) \
-  /kw/include/linux/osq_lock.h \
-  /kw/include/linux/spinlock_types.h \
-  /kw/include/linux/rwlock_types.h \
   /kw/include/linux/plist_types.h \
   /kw/include/linux/hrtimer_types.h \
   /kw/include/linux/timerqueue_types.h \
@@ -662,17 +671,22 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ARCH_WANT_BATCHED_UNMAP_TLB_FLUSH) \
   /kw/arch/arm64/include/asm/tlbbatch.h \
   /kw/include/linux/netdevice_xmit.h \
-    $(wildcard include/config/NET_EGRESS) \
     $(wildcard include/config/NET_ACT_MIRRED) \
-    $(wildcard include/config/NETFILTER) \
+    $(wildcard include/config/NET_EGRESS) \
+    $(wildcard include/config/NF_DUP_NETDEV) \
   /kw/include/linux/task_io_accounting.h \
     $(wildcard include/config/TASK_IO_ACCOUNTING) \
   /kw/include/linux/posix-timers_types.h \
-  /kw/include/uapi/linux/rseq.h \
+  /kw/include/linux/rseq_types.h \
+    $(wildcard include/config/RSEQ) \
+    $(wildcard include/config/RSEQ_SLICE_EXTENSION) \
+  /kw/include/linux/irq_work_types.h \
+  /kw/include/linux/workqueue_types.h \
   /kw/include/linux/seqlock_types.h \
   /kw/include/linux/kcsan.h \
   /kw/include/linux/rv.h \
     $(wildcard include/config/RV_LTL_MONITOR) \
+    $(wildcard include/config/RV_HA_MONITOR) \
     $(wildcard include/config/RV_REACTORS) \
   /kw/include/linux/uidgid_types.h \
   /kw/include/linux/tracepoint-defs.h \
@@ -717,13 +731,15 @@ deps_venc_v4l2.o := \
   /kw/include/linux/mmzone.h \
     $(wildcard include/config/ARCH_FORCE_MAX_ORDER) \
     $(wildcard include/config/PAGE_BLOCK_MAX_ORDER) \
+    $(wildcard include/config/HAVE_GIGANTIC_FOLIOS) \
+    $(wildcard include/config/HUGETLB_PAGE) \
+    $(wildcard include/config/HUGETLB_PAGE_OPTIMIZE_VMEMMAP) \
     $(wildcard include/config/CMA) \
     $(wildcard include/config/MEMORY_ISOLATION) \
     $(wildcard include/config/ZSMALLOC) \
     $(wildcard include/config/UNACCEPTED_MEMORY) \
     $(wildcard include/config/IOMMU_SUPPORT) \
     $(wildcard include/config/SWAP) \
-    $(wildcard include/config/HUGETLB_PAGE) \
     $(wildcard include/config/TRANSPARENT_HUGEPAGE) \
     $(wildcard include/config/LRU_GEN_STATS) \
     $(wildcard include/config/LRU_GEN_WALKS_MMU) \
@@ -748,6 +764,7 @@ deps_venc_v4l2.o := \
   /kw/include/generated/bounds.h \
   /kw/include/linux/mm_types.h \
     $(wildcard include/config/HAVE_ALIGNED_STRUCT_PAGE) \
+    $(wildcard include/config/SLAB_OBJ_EXT) \
     $(wildcard include/config/HUGETLB_PMD_PAGE_TABLE_SHARING) \
     $(wildcard include/config/SLAB_FREELIST_HARDENED) \
     $(wildcard include/config/USERFAULTFD) \
@@ -755,7 +772,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/PER_VMA_LOCK) \
     $(wildcard include/config/HAVE_ARCH_COMPAT_MMAP_BASES) \
     $(wildcard include/config/MEMBARRIER) \
-    $(wildcard include/config/FUTEX_PRIVATE_HASH) \
     $(wildcard include/config/ARCH_HAS_ELF_CORE_EFLAGS) \
     $(wildcard include/config/AIO) \
     $(wildcard include/config/MMU_NOTIFIER) \
@@ -796,6 +812,7 @@ deps_venc_v4l2.o := \
   /kw/include/linux/uprobes.h \
   /kw/include/linux/timer.h \
     $(wildcard include/config/DEBUG_OBJECTS_TIMERS) \
+    $(wildcard include/config/NO_HZ_COMMON) \
   /kw/include/linux/ktime.h \
   /kw/include/linux/jiffies.h \
   /kw/include/vdso/jiffies.h \
@@ -816,7 +833,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/DEBUG_OBJECTS_WORK) \
     $(wildcard include/config/FREEZER) \
     $(wildcard include/config/WQ_WATCHDOG) \
-  /kw/include/linux/workqueue_types.h \
   /kw/include/linux/percpu_counter.h \
   /kw/arch/arm64/include/asm/mmu.h \
     $(wildcard include/config/ARM64_E0PD) \
@@ -825,7 +841,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ARCH_USES_PG_ARCH_2) \
     $(wildcard include/config/ARCH_USES_PG_ARCH_3) \
     $(wildcard include/config/MIGRATION) \
-    $(wildcard include/config/HUGETLB_PAGE_OPTIMIZE_VMEMMAP) \
     $(wildcard include/config/DEBUG_KMAP_LOCAL_FORCE_MAP) \
   /kw/include/linux/local_lock.h \
   /kw/include/linux/local_lock_internal.h \
@@ -838,8 +853,6 @@ deps_venc_v4l2.o := \
   /kw/include/linux/srcu.h \
     $(wildcard include/config/TINY_SRCU) \
     $(wildcard include/config/NEED_SRCU_NMI_SAFE) \
-  /kw/include/linux/rculist.h \
-    $(wildcard include/config/PROVE_RCU_LIST) \
   /kw/include/linux/rcu_segcblist.h \
   /kw/include/linux/srcutree.h \
   /kw/include/linux/rcu_node_tree.h \
@@ -872,35 +885,22 @@ deps_venc_v4l2.o := \
   /kw/include/uapi/linux/elf-em.h \
   /kw/include/linux/fs.h \
     $(wildcard include/config/FANOTIFY_ACCESS_PERMISSIONS) \
-    $(wildcard include/config/READ_ONLY_THP_FOR_FS) \
     $(wildcard include/config/FS_POSIX_ACL) \
     $(wildcard include/config/CGROUP_WRITEBACK) \
     $(wildcard include/config/IMA) \
     $(wildcard include/config/FILE_LOCKING) \
     $(wildcard include/config/FSNOTIFY) \
     $(wildcard include/config/EPOLL) \
-    $(wildcard include/config/UNICODE) \
-    $(wildcard include/config/FS_ENCRYPTION) \
-    $(wildcard include/config/FS_VERITY) \
-    $(wildcard include/config/QUOTA) \
     $(wildcard include/config/FS_DAX) \
     $(wildcard include/config/BLOCK) \
-  /kw/include/linux/vfsdebug.h \
-    $(wildcard include/config/DEBUG_VFS) \
-  /kw/include/linux/wait_bit.h \
-  /kw/include/linux/kdev_t.h \
-  /kw/include/uapi/linux/kdev_t.h \
-  /kw/include/linux/dcache.h \
-  /kw/include/linux/rculist_bl.h \
-  /kw/include/linux/list_bl.h \
-  /kw/include/linux/bit_spinlock.h \
-  /kw/include/linux/lockref.h \
-    $(wildcard include/config/ARCH_USE_CMPXCHG_LOCKREF) \
-  /kw/include/linux/stringhash.h \
-    $(wildcard include/config/DCACHE_WORD_ACCESS) \
-  /kw/include/linux/hash.h \
-    $(wildcard include/config/HAVE_ARCH_HASH) \
-  /kw/include/linux/path.h \
+    $(wildcard include/config/UNICODE) \
+  /kw/include/linux/fs/super.h \
+  /kw/include/linux/fs/super_types.h \
+    $(wildcard include/config/QUOTA) \
+    $(wildcard include/config/FS_ENCRYPTION) \
+    $(wildcard include/config/FS_VERITY) \
+  /kw/include/linux/fs_dirent.h \
+  /kw/include/linux/errseq.h \
   /kw/include/linux/list_lru.h \
   /kw/include/linux/shrinker.h \
     $(wildcard include/config/SHRINKER_DEBUG) \
@@ -913,24 +913,16 @@ deps_venc_v4l2.o := \
   /kw/include/linux/sync_core.h \
     $(wildcard include/config/ARCH_HAS_PREPARE_SYNC_CORE_CMD) \
   /kw/include/linux/sched/coredump.h \
-  /kw/include/linux/radix-tree.h \
-  /kw/include/linux/pid.h \
-  /kw/include/linux/capability.h \
-  /kw/include/uapi/linux/capability.h \
-  /kw/include/linux/semaphore.h \
-  /kw/include/linux/fcntl.h \
-    $(wildcard include/config/ARCH_32BIT_OFF_T) \
-  /kw/include/uapi/linux/fcntl.h \
-  /kw/arch/arm64/include/uapi/asm/fcntl.h \
-  /kw/include/uapi/asm-generic/fcntl.h \
-  /kw/include/uapi/linux/openat2.h \
-  /kw/include/linux/migrate_mode.h \
+  /kw/include/linux/list_bl.h \
+  /kw/include/linux/bit_spinlock.h \
   /kw/include/linux/percpu-rwsem.h \
   /kw/include/linux/rcuwait.h \
   /kw/include/linux/sched/signal.h \
     $(wildcard include/config/SCHED_AUTOGROUP) \
     $(wildcard include/config/BSD_PROCESS_ACCT) \
     $(wildcard include/config/TASKSTATS) \
+  /kw/include/linux/rculist.h \
+    $(wildcard include/config/PROVE_RCU_LIST) \
   /kw/include/linux/signal.h \
     $(wildcard include/config/DYNAMIC_SIGFRAME) \
     $(wildcard include/config/PROC_FS) \
@@ -941,6 +933,7 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/HAVE_ARCH_THREAD_STRUCT_WHITELIST) \
   /kw/include/linux/uaccess.h \
     $(wildcard include/config/ARCH_HAS_SUBPAGE_FAULTS) \
+    $(wildcard include/config/ARCH_MEMORY_ORDER_TSO) \
     $(wildcard include/config/HARDENED_USERCOPY) \
   /kw/include/linux/fault-inject-usercopy.h \
     $(wildcard include/config/FAULT_INJECTION_USERCOPY) \
@@ -958,6 +951,8 @@ deps_venc_v4l2.o := \
   /kw/include/asm-generic/access_ok.h \
     $(wildcard include/config/ALTERNATE_USER_ADDRESS_SPACE) \
   /kw/include/linux/cred.h \
+  /kw/include/linux/capability.h \
+  /kw/include/uapi/linux/capability.h \
   /kw/include/linux/key.h \
     $(wildcard include/config/KEY_NOTIFICATIONS) \
     $(wildcard include/config/NET) \
@@ -969,6 +964,8 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/SECRETMEM) \
     $(wildcard include/config/WATCH_QUEUE) \
   /kw/include/linux/ratelimit.h \
+  /kw/include/linux/pid.h \
+  /kw/include/linux/rhashtable-types.h \
   /kw/include/linux/posix-timers.h \
   /kw/include/linux/alarmtimer.h \
     $(wildcard include/config/RTC_CLASS) \
@@ -978,30 +975,10 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/TIMERFD) \
   /kw/include/linux/hrtimer_defs.h \
   /kw/include/linux/timerqueue.h \
+  /kw/include/linux/hrtimer_rearm.h \
+    $(wildcard include/config/HRTIMER_REARM_DEFERRED) \
   /kw/include/linux/rcuref.h \
   /kw/include/linux/rcu_sync.h \
-  /kw/include/linux/delayed_call.h \
-  /kw/include/linux/errseq.h \
-  /kw/include/linux/ioprio.h \
-  /kw/include/linux/sched/rt.h \
-  /kw/include/linux/iocontext.h \
-    $(wildcard include/config/BLK_ICQ) \
-  /kw/include/uapi/linux/ioprio.h \
-  /kw/include/linux/fs_types.h \
-  /kw/include/linux/mount.h \
-  /kw/include/linux/mnt_idmapping.h \
-  /kw/include/linux/slab.h \
-    $(wildcard include/config/FAILSLAB) \
-    $(wildcard include/config/KFENCE) \
-    $(wildcard include/config/SLUB_TINY) \
-    $(wildcard include/config/SLUB_DEBUG) \
-    $(wildcard include/config/SLAB_BUCKETS) \
-    $(wildcard include/config/KVFREE_RCU_BATCHED) \
-  /kw/include/linux/percpu-refcount.h \
-  /kw/include/linux/rw_hint.h \
-  /kw/include/linux/file_ref.h \
-  /kw/include/linux/unicode.h \
-  /kw/include/uapi/linux/fs.h \
   /kw/include/linux/quota.h \
     $(wildcard include/config/QUOTA_NETLINK_INTERFACE) \
   /kw/include/uapi/linux/dqblk_xfs.h \
@@ -1010,6 +987,51 @@ deps_venc_v4l2.o := \
   /kw/include/linux/dqblk_qtree.h \
   /kw/include/linux/projid.h \
   /kw/include/uapi/linux/quota.h \
+  /kw/include/linux/unicode.h \
+  /kw/include/linux/dcache.h \
+  /kw/include/linux/rculist_bl.h \
+  /kw/include/linux/lockref.h \
+    $(wildcard include/config/ARCH_USE_CMPXCHG_LOCKREF) \
+  /kw/include/linux/stringhash.h \
+    $(wildcard include/config/DCACHE_WORD_ACCESS) \
+  /kw/include/linux/hash.h \
+    $(wildcard include/config/HAVE_ARCH_HASH) \
+  /kw/include/linux/vfsdebug.h \
+    $(wildcard include/config/DEBUG_VFS) \
+  /kw/include/linux/wait_bit.h \
+  /kw/include/linux/kdev_t.h \
+  /kw/include/uapi/linux/kdev_t.h \
+  /kw/include/linux/path.h \
+  /kw/include/linux/radix-tree.h \
+  /kw/include/linux/semaphore.h \
+  /kw/include/linux/fcntl.h \
+    $(wildcard include/config/ARCH_32BIT_OFF_T) \
+  /kw/include/uapi/linux/fcntl.h \
+  /kw/arch/arm64/include/uapi/asm/fcntl.h \
+  /kw/include/uapi/asm-generic/fcntl.h \
+  /kw/include/uapi/linux/openat2.h \
+  /kw/include/linux/migrate_mode.h \
+  /kw/include/linux/delayed_call.h \
+  /kw/include/linux/ioprio.h \
+  /kw/include/linux/sched/rt.h \
+  /kw/include/linux/iocontext.h \
+    $(wildcard include/config/BLK_ICQ) \
+  /kw/include/uapi/linux/ioprio.h \
+  /kw/include/linux/mount.h \
+  /kw/include/linux/mnt_idmapping.h \
+  /kw/include/linux/slab.h \
+    $(wildcard include/config/FAILSLAB) \
+    $(wildcard include/config/KFENCE) \
+    $(wildcard include/config/SLUB_TINY) \
+    $(wildcard include/config/SLUB_DEBUG) \
+    $(wildcard include/config/KMALLOC_PARTITION_RANDOM) \
+    $(wildcard include/config/KMALLOC_PARTITION_TYPED) \
+    $(wildcard include/config/SLAB_BUCKETS) \
+    $(wildcard include/config/KVFREE_RCU_BATCHED) \
+  /kw/include/linux/percpu-refcount.h \
+  /kw/include/linux/rw_hint.h \
+  /kw/include/linux/file_ref.h \
+  /kw/include/uapi/linux/fs.h \
   /kw/include/linux/kobject.h \
     $(wildcard include/config/UEVENT_HELPER) \
     $(wildcard include/config/DEBUG_KOBJECT_RELEASE) \
@@ -1042,12 +1064,6 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/DMA_CMA) \
     $(wildcard include/config/SWIOTLB) \
     $(wildcard include/config/SWIOTLB_DYNAMIC) \
-    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_DEVICE) \
-    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_CPU) \
-    $(wildcard include/config/ARCH_HAS_SYNC_DMA_FOR_CPU_ALL) \
-    $(wildcard include/config/DMA_OPS_BYPASS) \
-    $(wildcard include/config/DMA_NEED_SYNC) \
-    $(wildcard include/config/IOMMU_DMA) \
     $(wildcard include/config/PM) \
     $(wildcard include/config/OF) \
     $(wildcard include/config/DEVTMPFS) \
@@ -1073,8 +1089,13 @@ deps_venc_v4l2.o := \
   /kw/include/linux/device/class.h \
   /kw/include/linux/device/devres.h \
   /kw/include/linux/device/driver.h \
-  /kw/arch/arm64/include/asm/device.h \
+  /kw/include/linux/device-id/acpi.h \
+  /kw/include/linux/device-id/of.h \
+  /kw/arch/arm64/include/generated/asm/device.h \
+  /kw/include/asm-generic/device.h \
   /kw/include/linux/pm_wakeup.h \
+  /kw/include/linux/device-id/platform.h \
+  /kw/include/generated/uapi/linux/version.h \
   /kw/include/media/v4l2-ctrls.h \
   /kw/include/linux/videodev2.h \
   /kw/include/uapi/linux/videodev2.h \
@@ -1099,9 +1120,12 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/PCI_P2PDMA) \
     $(wildcard include/config/PCI_DOE) \
     $(wildcard include/config/PCI_NPEM) \
+    $(wildcard include/config/PCI_IDE) \
+    $(wildcard include/config/PCI_TSM) \
     $(wildcard include/config/PCIE_TPH) \
     $(wildcard include/config/PCI_DOMAINS_GENERIC) \
     $(wildcard include/config/PCI) \
+    $(wildcard include/config/CARDBUS) \
     $(wildcard include/config/HOTPLUG_PCI) \
     $(wildcard include/config/DEBUG_FS) \
     $(wildcard include/config/PCI_DOMAINS) \
@@ -1111,23 +1135,22 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/X86) \
     $(wildcard include/config/EEH) \
     $(wildcard include/config/S390) \
-  /kw/include/linux/mod_devicetable.h \
-  /kw/include/uapi/linux/mei.h \
-  /kw/include/uapi/linux/mei_uuid.h \
+  /kw/include/linux/device-id/pci.h \
   /kw/include/linux/interrupt.h \
     $(wildcard include/config/IRQ_FORCED_THREADING) \
     $(wildcard include/config/GENERIC_IRQ_PROBE) \
-    $(wildcard include/config/IRQ_TIMINGS) \
   /kw/include/linux/irqreturn.h \
   /kw/include/linux/hardirq.h \
   /kw/include/linux/context_tracking_state.h \
     $(wildcard include/config/CONTEXT_TRACKING_USER) \
     $(wildcard include/config/CONTEXT_TRACKING) \
+    $(wildcard include/config/RCU_DYNTICKS_TORTURE) \
   /kw/include/linux/ftrace_irq.h \
     $(wildcard include/config/HWLAT_TRACER) \
     $(wildcard include/config/OSNOISE_TRACER) \
   /kw/include/linux/vtime.h \
     $(wildcard include/config/VIRT_CPU_ACCOUNTING) \
+    $(wildcard include/config/HAVE_VIRT_CPU_ACCOUNTING_IDLE) \
     $(wildcard include/config/IRQ_TIME_ACCOUNTING) \
   /kw/arch/arm64/include/asm/hardirq.h \
   /kw/arch/arm64/include/asm/irq.h \
@@ -1156,12 +1179,12 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/GUP_GET_PXX_LOW_HIGH) \
     $(wildcard include/config/ARCH_WANT_PMD_MKWRITE) \
     $(wildcard include/config/HAVE_ARCH_TRANSPARENT_HUGEPAGE_PUD) \
+    $(wildcard include/config/MEM_SOFT_DIRTY) \
     $(wildcard include/config/HAVE_ARCH_SOFT_DIRTY) \
     $(wildcard include/config/ARCH_ENABLE_THP_MIGRATION) \
     $(wildcard include/config/HAVE_ARCH_HUGE_VMAP) \
     $(wildcard include/config/X86_ESPFIX64) \
   /kw/arch/arm64/include/asm/pgtable.h \
-    $(wildcard include/config/DEBUG_PAGEALLOC) \
     $(wildcard include/config/ARCH_SUPPORTS_PMD_PFNMAP) \
     $(wildcard include/config/PAGE_TABLE_CHECK) \
     $(wildcard include/config/ARM64_CONTPTE) \
@@ -1177,6 +1200,7 @@ deps_venc_v4l2.o := \
   /kw/arch/arm64/include/asm/por.h \
   /kw/include/linux/page_table_check.h \
   /kw/include/asm-generic/pgtable_uffd.h \
+    $(wildcard include/config/PTE_MARKER_UFFD_WP) \
   /kw/arch/arm64/include/generated/asm/early_ioremap.h \
   /kw/include/asm-generic/early_ioremap.h \
     $(wildcard include/config/GENERIC_EARLY_IOREMAP) \
@@ -1198,6 +1222,9 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/GENERIC_IRQ_DEBUGFS) \
     $(wildcard include/config/SPARSE_IRQ) \
     $(wildcard include/config/IRQ_DOMAIN) \
+  /kw/include/linux/irq_work.h \
+    $(wildcard include/config/IRQ_WORK) \
+  /kw/arch/arm64/include/asm/irq_work.h \
   /kw/arch/arm64/include/generated/asm/hw_irq.h \
   /kw/include/asm-generic/hw_irq.h \
   /kw/include/linux/resource_ext.h \
@@ -1217,18 +1244,17 @@ deps_venc_v4l2.o := \
   /kw/include/linux/mm.h \
     $(wildcard include/config/HAVE_ARCH_MMAP_RND_BITS) \
     $(wildcard include/config/HAVE_ARCH_MMAP_RND_COMPAT_BITS) \
-    $(wildcard include/config/MEM_SOFT_DIRTY) \
-    $(wildcard include/config/ARCH_USES_HIGH_VMA_FLAGS) \
+    $(wildcard include/config/PPC32) \
+    $(wildcard include/config/X86_USER_SHADOW_STACK) \
+    $(wildcard include/config/RISCV_USER_CFI) \
     $(wildcard include/config/ARCH_HAS_PKEYS) \
     $(wildcard include/config/ARCH_PKEY_BITS) \
-    $(wildcard include/config/X86_USER_SHADOW_STACK) \
     $(wildcard include/config/PARISC) \
     $(wildcard include/config/SPARC64) \
     $(wildcard include/config/HAVE_ARCH_USERFAULTFD_MINOR) \
-    $(wildcard include/config/PPC32) \
+    $(wildcard include/config/MSEAL_SYSTEM_MAPPINGS) \
     $(wildcard include/config/FIND_NORMAL_PAGE) \
     $(wildcard include/config/SHMEM) \
-    $(wildcard include/config/HAVE_GIGANTIC_FOLIOS) \
     $(wildcard include/config/ARCH_HAS_PTE_SPECIAL) \
     $(wildcard include/config/ARCH_SUPPORTS_PUD_PFNMAP) \
     $(wildcard include/config/ASYNC_KERNEL_PGTABLE_FREE) \
@@ -1237,10 +1263,10 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/PAGE_POISONING) \
     $(wildcard include/config/INIT_ON_ALLOC_DEFAULT_ON) \
     $(wildcard include/config/INIT_ON_FREE_DEFAULT_ON) \
+    $(wildcard include/config/DEBUG_PAGEALLOC) \
     $(wildcard include/config/ARCH_WANT_OPTIMIZE_DAX_VMEMMAP) \
     $(wildcard include/config/HUGETLBFS) \
     $(wildcard include/config/MAPPING_DIRTY_HELPERS) \
-    $(wildcard include/config/MSEAL_SYSTEM_MAPPINGS) \
     $(wildcard include/config/PAGE_POOL) \
   /kw/include/linux/pgalloc_tag.h \
   /kw/include/linux/range.h \
@@ -1257,6 +1283,8 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/ACPI_PPTT) \
     $(wildcard include/config/ARCH_HAS_CPU_CACHE_ALIASING) \
   /kw/include/linux/cpuhplock.h \
+  /kw/include/linux/iommu-debug-pagealloc.h \
+    $(wildcard include/config/IOMMU_DEBUG_PAGEALLOC) \
   /kw/include/linux/huge_mm.h \
     $(wildcard include/config/PGTABLE_HAS_HUGE_LEAVES) \
     $(wildcard include/config/PERSISTENT_HUGE_ZERO_FOLIO) \
@@ -1265,11 +1293,13 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/DEBUG_TLBFLUSH) \
     $(wildcard include/config/PER_VMA_LOCK_STATS) \
   /kw/include/linux/vm_event_item.h \
-    $(wildcard include/config/MEMORY_BALLOON) \
-    $(wildcard include/config/BALLOON_COMPACTION) \
+    $(wildcard include/config/BALLOON) \
+    $(wildcard include/config/BALLOON_MIGRATION) \
   /kw/arch/arm64/include/asm/pci.h \
   /kw/include/linux/dma-mapping.h \
     $(wildcard include/config/DMA_API_DEBUG) \
+    $(wildcard include/config/IOMMU_DMA) \
+    $(wildcard include/config/DMA_NEED_SYNC) \
     $(wildcard include/config/NEED_DMA_MAP_STATE) \
   /kw/include/linux/dma-direction.h \
   /kw/include/asm-generic/pci.h \
@@ -1280,6 +1310,11 @@ deps_venc_v4l2.o := \
   /kw/include/uapi/asm-generic/poll.h \
   /kw/include/uapi/linux/eventpoll.h \
   /kw/include/linux/cdev.h \
+  /kw/include/linux/debugfs.h \
+  /kw/include/linux/seq_file.h \
+  /kw/include/linux/string_helpers.h \
+  /kw/include/linux/ctype.h \
+  /kw/include/linux/string_choices.h \
   /kw/include/media/media-entity.h \
   /kw/include/uapi/linux/media.h \
   /kw/include/media/v4l2-device.h \
@@ -1335,7 +1370,6 @@ deps_venc_v4l2.o := \
   /kw/include/acpi/platform/aclinux.h \
     $(wildcard include/config/ACPI_REDUCED_HARDWARE_ONLY) \
     $(wildcard include/config/ACPI_DEBUG) \
-  /kw/include/linux/ctype.h \
   /kw/arch/arm64/include/asm/acenv.h \
   /kw/include/acpi/acnames.h \
   /kw/include/acpi/actypes.h \
@@ -1392,10 +1426,8 @@ deps_venc_v4l2.o := \
   /kw/include/linux/gpio/consumer.h \
     $(wildcard include/config/HTE) \
     $(wildcard include/config/GPIO_SYSFS) \
+  /kw/include/linux/gpio/defs.h \
   /kw/include/uapi/linux/rtc.h \
-  /kw/include/linux/seq_file.h \
-  /kw/include/linux/string_helpers.h \
-  /kw/include/linux/string_choices.h \
   /kw/include/linux/pstore.h \
     $(wildcard include/config/ARM_THUMB) \
   /kw/include/linux/kmsg_dump.h \
@@ -1413,6 +1445,7 @@ deps_venc_v4l2.o := \
   /kw/include/linux/psci.h \
     $(wildcard include/config/ARM_PSCI_FW) \
   /kw/arch/arm64/include/asm/smp_plat.h \
+  /kw/include/linux/device-id/i2c.h \
   /kw/include/linux/regulator/consumer.h \
     $(wildcard include/config/REGULATOR) \
   /kw/include/linux/suspend.h \
@@ -1433,11 +1466,14 @@ deps_venc_v4l2.o := \
   /kw/include/uapi/linux/cgroupstats.h \
   /kw/include/uapi/linux/taskstats.h \
   /kw/include/linux/ns_common.h \
+  /kw/include/linux/ns/ns_common_types.h \
     $(wildcard include/config/IPC_NS) \
     $(wildcard include/config/NET_NS) \
     $(wildcard include/config/PID_NS) \
     $(wildcard include/config/TIME_NS) \
     $(wildcard include/config/UTS_NS) \
+  /kw/include/linux/ns/nstree_types.h \
+  /kw/include/uapi/linux/nsfs.h \
   /kw/include/linux/nsproxy.h \
   /kw/include/linux/user_namespace.h \
     $(wildcard include/config/INOTIFY_USER) \
@@ -1447,6 +1483,7 @@ deps_venc_v4l2.o := \
   /kw/include/linux/rculist_nulls.h \
   /kw/include/linux/kernel_stat.h \
   /kw/include/linux/cgroup-defs.h \
+    $(wildcard include/config/EXT_SUB_SCHED) \
     $(wildcard include/config/CGROUP_NET_CLASSID) \
     $(wildcard include/config/CGROUP_NET_PRIO) \
   /kw/include/linux/u64_stats_sync.h \
@@ -1495,6 +1532,7 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/OPTPROBES) \
     $(wildcard include/config/KPROBES_ON_FTRACE) \
   /kw/include/linux/ftrace.h \
+    $(wildcard include/config/TRACER_SNAPSHOT) \
     $(wildcard include/config/HAVE_FUNCTION_GRAPH_FREGS) \
     $(wildcard include/config/FUNCTION_TRACER) \
     $(wildcard include/config/HAVE_DYNAMIC_FTRACE_WITH_ARGS) \
@@ -1503,6 +1541,7 @@ deps_venc_v4l2.o := \
     $(wildcard include/config/DYNAMIC_FTRACE_WITH_REGS) \
     $(wildcard include/config/DYNAMIC_FTRACE_WITH_ARGS) \
     $(wildcard include/config/DYNAMIC_FTRACE_WITH_DIRECT_CALLS) \
+    $(wildcard include/config/DYNAMIC_FTRACE_WITH_JMP) \
     $(wildcard include/config/STACK_TRACER) \
     $(wildcard include/config/DYNAMIC_FTRACE_WITH_CALL_OPS) \
     $(wildcard include/config/FRAME_POINTER) \
@@ -1541,7 +1580,6 @@ deps_venc_v4l2.o := \
   /kw/include/linux/sem.h \
   /kw/include/uapi/linux/sem.h \
   /kw/include/linux/ipc.h \
-  /kw/include/linux/rhashtable-types.h \
   /kw/include/uapi/linux/ipc.h \
   /kw/arch/arm64/include/generated/uapi/asm/ipcbuf.h \
   /kw/include/uapi/asm-generic/ipcbuf.h \
@@ -1571,7 +1609,7 @@ deps_venc_v4l2.o := \
   /kw/include/asm-generic/cacheflush.h \
   /kw/include/linux/kmsan.h \
   /kw/include/linux/highmem-internal.h \
-  /kw/include/linux/pagevec.h \
+  /kw/include/linux/folio_batch.h \
   /kw/include/linux/bio.h \
     $(wildcard include/config/BLK_DEV_ZONED) \
   /kw/include/linux/mempool.h \
@@ -1596,6 +1634,7 @@ deps_venc_v4l2.o := \
   /kw/include/linux/spi/spi.h \
     $(wildcard include/config/SPI_SLAVE) \
     $(wildcard include/config/SPI_MASTER) \
+  /kw/include/linux/device-id/spi.h \
   /kw/include/uapi/linux/spi/spi.h \
   /kw/include/media/v4l2-fh.h \
   /kw/include/media/v4l2-mediabus.h \
@@ -1605,10 +1644,10 @@ deps_venc_v4l2.o := \
   /kw/include/media/videobuf2-v4l2.h \
   /kw/include/media/videobuf2-core.h \
   /kw/include/linux/dma-buf.h \
-    $(wildcard include/config/DMABUF_SYSFS_STATS) \
   /kw/include/linux/iosys-map.h \
   /kw/include/linux/file.h \
   /kw/include/linux/dma-fence.h \
+  /kw/include/linux/pci-p2pdma.h \
   /kw/include/media/frame_vector.h \
   /kw/include/media/videobuf2-dma-contig.h \
   compat.h \

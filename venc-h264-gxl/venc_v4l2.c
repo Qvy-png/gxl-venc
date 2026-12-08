@@ -10,6 +10,7 @@
  */
 #include <linux/module.h>
 #include <linux/platform_device.h>
+#include <linux/version.h>
 #include <media/v4l2-ctrls.h>
 #include <media/v4l2-device.h>
 #include <media/v4l2-event.h>
@@ -232,7 +233,12 @@ done:
 	dst = v4l2_m2m_dst_buf_remove(m2m);
 	last = v4l2_m2m_is_last_draining_src_buf(m2m, src);
 	src->sequence = ctx->out_seq++;
+	/* 6.18 takes a copy_frame_flags arg; 7.x dropped it again */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
+	v4l2_m2m_buf_copy_metadata(src, dst);
+#else
 	v4l2_m2m_buf_copy_metadata(src, dst, true);
+#endif
 	dst->flags &= ~(V4L2_BUF_FLAG_KEYFRAME | V4L2_BUF_FLAG_PFRAME);
 	dst->flags |= idr ? V4L2_BUF_FLAG_KEYFRAME : V4L2_BUF_FLAG_PFRAME;
 	dst->sequence = ctx->cap_seq++;
