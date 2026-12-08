@@ -29,13 +29,12 @@ bring-up. Encoder is a pure out-of-tree module.
   to the recipe above. Only other delta: `v4l2_m2m_buf_copy_metadata(src,dst,true)`.
 - ✅ Firmware `gxl_h264_enc.bin` (24576 B, md5 548df082…) extracted from the
   vendor image KCAP pack (`tvbox-extract/vendor.ext4:/lib/firmware/video/h264_enc.bin`).
-- ⏸ **Blocked on board recovery**: last bus-hang froze the SoC hard (watchdog
-  couldn't fire); awaiting power cycle. A watcher auto-boots it into 6.18 when
-  it returns.
-- ▶ **Next steps when board is back**: `./deploy-enc.sh` → insmod → check
-  `/dev/video*` + `v4l2-ctl --list-formats` → build `venc` CLI on board →
-  NV12 test encode → decode-back + PSNR vs libx264 → ffmpeg `h264_v4l2m2m`
-  integration.
+- ✅ **FIRST HW ENCODE (2026-12-08)**: module insmods on 7.2.15-edge alongside meson_vdec,
+  ffmpeg `h264_v4l2m2m` encoded 30×640×480 NV12 @2M → valid Annex-B, PSNR avg **47.7 dB**
+  (near-lossless round-trip). Artifacts: /tmp/enc-smoke/.
+- ▶ **Next steps**: 1080p encode + bitrate-accuracy sweep, GStreamer `v4l2h264enc` check,
+  capture/zero-copy path, then upstream RFC (v4l2 loopback + this module = full HW pipeline).
+
 
 ## Layout
 
