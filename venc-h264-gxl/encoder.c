@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-2.0
 /*
  * Copyright (C) 2017 Amlogic, Inc. All rights reserved.
  *
@@ -45,7 +46,7 @@
 #include "encoder.h"
 #include <linux/version.h>
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(4,11,1)
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 11, 1)
 #include <uapi/linux/sched/types.h>
 #include <linux/sched/signal.h>
 #endif
@@ -56,9 +57,12 @@
 
 #define MHz (1000000)
 
-#define CHECK_RET(_ret) if (ret) {enc_pr(LOG_ERROR, \
-		"%s:%d:function call failed with result: %d\n",\
-		__FUNCTION__, __LINE__, _ret);}
+#define CHECK_RET(_ret) do { \
+	if (ret) { \
+		enc_pr(LOG_ERROR, "%s:%d:function call failed with result: %d\n", \
+		       __func__, __LINE__, _ret); \
+	} \
+} while (0)
 
 #define ENCODE_NAME "encoder"
 #define AMVENC_CANVAS_INDEX venc_hw.canvas_base
@@ -77,7 +81,7 @@ static struct device *amvenc_avc_dev;
 
 #define ENC_ALIGN_64(x) (((x + 63) >> 6) << 6)
 #define ENC_ALIGN_32(x) (((x + 31) >> 5) << 5)
-#define ENC_ALIGN_16(x) (((x + 15) >> 4) <<4)
+#define ENC_ALIGN_16(x) (((x + 15) >> 4) << 4)
 
 static struct encode_manager_s encode_manager;
 
@@ -110,8 +114,8 @@ static u32 dump_input;
 static unsigned int enc_canvas_offset;
 
 #ifdef H264_ENC_SVC
-static u32 svc_enable = 0; /* Enable sac feature or not */
-static u32 svc_ref_conf = 0; /* Continuous no reference numbers */
+static u32 svc_enable; /* Enable sac feature or not */
+static u32 svc_ref_conf; /* Continuous no reference numbers */
 #endif
 
 struct hcodec_clks {
@@ -456,36 +460,6 @@ static void enc_dma_buf_unmap(struct enc_dma_cfg *cfg);
 
 //static struct canvas_status_s canvas_stat[CANVAS_MAX_SIZE];
 //static struct canvas_status_s mdec_cav_stat[MDEC_CAV_LUT_MAX];
-/*
-static struct canvas_config_s *mdec_cav_pool = NULL;
-
-static void cav_lut_info_store(u32 index, ulong addr, u32 width,
-	u32 height, u32 wrap, u32 blkmode, u32 endian)
-{
-	struct canvas_config_s *pool = NULL;
-
-	if (index < 0 || index >= MDEC_CAV_LUT_MAX) {
-		enc_pr(LOG_ERROR, "%s, error index %d\n", __func__, index);
-		return;
-	}
-	if (mdec_cav_pool == NULL)
-		mdec_cav_pool = vzalloc(sizeof(struct canvas_config_s)
-			* (MDEC_CAV_LUT_MAX + 1));
-
-	if (mdec_cav_pool == NULL) {
-		enc_pr(LOG_ERROR, "%s failed, mdec_cav_pool null\n", __func__);
-		return;
-	}
-	pool = &mdec_cav_pool[index];
-	pool->width = width;
-	pool->height = height;
-	pool->block_mode = blkmode;
-	pool->endian = endian;
-	pool->phy_addr = addr;
-}
-
-*/
-
 static void set_log_level(const char *module, int level)
 {
 	encode_print_level = level;
@@ -510,13 +484,13 @@ static int file_write(struct file *file, unsigned long long offset, unsigned cha
 }
 
 static void canvas_config_proxy(u32 index, ulong addr, u32 width, u32 height,
-		   u32 wrap, u32 blkmode) {
+		   u32 wrap, u32 blkmode)
+{
 	unsigned long datah_temp, datal_temp;
 
 	if (!is_support_vdec_canvas()) {
 		canvas_config(index, addr, width, height, wrap, blkmode);
 	} else {
-#if 1
 		ulong start_addr = addr >> 3;
 		u32 cav_width = (((width + 31)>>5)<<2);
 		u32 cav_height = height;
@@ -526,49 +500,23 @@ static void canvas_config_proxy(u32 index, ulong addr, u32 width, u32 height,
 		u32 cav_endian = 0;
 
 		datal_temp = (start_addr & 0x1fffffff) |
-					((cav_width & 0x7 ) << 29 );
+					((cav_width & 0x7) << 29);
 
 		datah_temp = ((cav_width  >> 3) & 0x1ff) |
-					((cav_height & 0x1fff) <<9 ) |
-					((x_wrap_en & 1) << 22 ) |
+					((cav_height & 0x1fff) << 9) |
+					((x_wrap_en & 1) << 22) |
 					((y_wrap_en & 1) << 23) |
 					((blk_mode & 0x3) << 24) |
-					( cav_endian << 26);
+					(cav_endian << 26);
 
-#else
-		u32 endian = 0;
-		u32 addr_bits_l = ((((addr + 7) >> 3) & CANVAS_ADDR_LMASK) << CAV_WADDR_LBIT);
-		u32 width_l     = ((((width    + 7) >> 3) & CANVAS_WIDTH_LMASK) << CAV_WIDTH_LBIT);
-		u32 width_h     = ((((width    + 7) >> 3) >> CANVAS_WIDTH_LWID) << CAV_WIDTH_HBIT);
-		u32 height_h    = (height & CANVAS_HEIGHT_MASK) << CAV_HEIGHT_HBIT;
-		u32 blkmod_h    = (blkmode & CANVAS_BLKMODE_MASK) << CAV_BLKMODE_HBIT;
-		u32 switch_bits_ctl = (endian & 0xf) << CAV_ENDIAN_HBIT;
-		u32 wrap_h      = (0 << 23);
-		datal_temp = addr_bits_l | width_l;
-		datah_temp = width_h | height_h | wrap_h | blkmod_h | switch_bits_ctl;
-#endif
-		/*
-		if (core == VDEC_1) {
-			WRITE_VREG(MDEC_CAV_CFG0, 0);	//[0]canv_mode, by default is non-canv-mode
-			WRITE_VREG(MDEC_CAV_LUT_DATAL, datal_temp);
-			WRITE_VREG(MDEC_CAV_LUT_DATAH, datah_temp);
-			WRITE_VREG(MDEC_CAV_LUT_ADDR,  index);
-		} else if (core == VDEC_HCODEC) */ {
+
+		{
 			WRITE_HREG(HCODEC_MDEC_CAV_CFG0, 0);	//[0]canv_mode, by default is non-canv-mode
 			WRITE_HREG(HCODEC_MDEC_CAV_LUT_DATAL, datal_temp);
 			WRITE_HREG(HCODEC_MDEC_CAV_LUT_DATAH, datah_temp);
 			WRITE_HREG(HCODEC_MDEC_CAV_LUT_ADDR,  index);
 		}
 
-		/*
-		cav_lut_info_store(index, addr, width, height, wrap, blkmode, 0);
-
-		if (vdec_get_debug() & 0x40000000) {
-			enc_pr(LOG_INFO, "(%s %2d) addr: %lx, width: %d, height: %d, blkm: %d, endian: %d\n",
-				__func__, index, addr, width, height, blkmode, 0);
-			enc_pr(LOG_INFO, "data(h,l): 0x%8lx, 0x%8lx\n", datah_temp, datal_temp);
-	    }
-	    */
 	}
 }
 
@@ -645,21 +593,6 @@ static const char *select_ucode(u32 ucode_index)
 {
 	enum ucode_type_e ucode = UCODE_GXL;
 
-	#if 0
-	switch (ucode_index) {
-	case UCODE_MODE_FULL:
-		if (get_cpu_type() >= MESON_CPU_MAJOR_ID_G12A)
-			ucode = UCODE_G12A;
-		else if (get_cpu_type() >= MESON_CPU_MAJOR_ID_TXL)
-			ucode = UCODE_TXL;
-		else /* (get_cpu_type() >= MESON_CPU_MAJOR_ID_GXL) */
-			ucode = UCODE_GXL;
-		break;
-		break;
-	default:
-		break;
-	}
-	#else
 	/* GXL/GXBB silicon can only run the CAVLC ucode; a client's FULL
 	 * request must not select the G12A blob (firmware file absent -> -2).
 	 */
@@ -667,7 +600,6 @@ static const char *select_ucode(u32 ucode_index)
 		ucode = UCODE_G12A;
 	else
 		ucode = UCODE_GXL;
-	#endif
 	return (const char *)ucode_name[ucode];
 }
 
@@ -778,7 +710,7 @@ static void InitEncodeWeight(void)
 
 	me_step0_close_mv = (0x100 << 10) |
 		/* me_step0_big_sad -- two MV sad
-		 *  diff bigger will use use 1
+		 *  diff bigger will use 1
 		 */
 		(2 << 5) | /* me_step0_close_mv_y */
 		(2 << 0); /* me_step0_close_mv_x */
@@ -900,6 +832,7 @@ static void avc_canvas_init(struct encode_wq_s *wq)
 {
 	u32 canvas_width, canvas_height;
 	u32 start_addr = wq->mem.buf_start;
+
 	canvas_width = ((wq->pic.encoder_width + 31) >> 5) << 5;
 	canvas_height = ((wq->pic.encoder_height + 15) >> 4) << 4;
 
@@ -994,7 +927,7 @@ static void avc_buffspec_init(struct encode_wq_s *wq)
 		wq->mem.bufspec.cbr_info.buf_size;
 	wq->mem.cbr_info_ddr_virt_addr =
 		codec_mm_vmap(wq->mem.cbr_info_ddr_start_addr,
-		            wq->mem.bufspec.cbr_info.buf_size);
+			    wq->mem.bufspec.cbr_info.buf_size);
 
 	wq->mem.dblk_buf_canvas =
 		((enc_canvas_offset + 2) << 16) |
@@ -1469,13 +1402,15 @@ static int scale_frame(struct encode_wq_s *wq,
 }
 #endif
 
-static s32 dump_raw_input(struct encode_wq_s *wq, struct encode_request_s *request) {
+static s32 dump_raw_input(struct encode_wq_s *wq, struct encode_request_s *request)
+{
 	u8 *data;
 	struct canvas_s cs0, cs1;//, cs2
 	u32 y_addr, uv_addr, canvas_w, picsize_y;
 	u32 input = request->src;
 	//u8 iformat = MAX_FRAME_FMT;
 	struct file *filp;
+
 	memset(&cs0, 0, sizeof(struct canvas_s));
 	memset(&cs1, 0, sizeof(struct canvas_s));
 	if (request->type == CANVAS_BUFF) {
@@ -1490,7 +1425,7 @@ static s32 dump_raw_input(struct encode_wq_s *wq, struct encode_request_s *reque
 			canvas_w = ((wq->pic.encoder_width + 31) >> 5) << 5;
 			picsize_y = wq->pic.encoder_height;
 
-			data = (u8*)phys_to_virt(y_addr);
+			data = (u8 *)phys_to_virt(y_addr);
 			filp = file_open("/data/encoder.yuv", O_APPEND | O_RDWR, 0644);
 			if (filp) {
 				file_write(filp, 0, data, canvas_w * picsize_y);
@@ -1504,7 +1439,7 @@ static s32 dump_raw_input(struct encode_wq_s *wq, struct encode_request_s *reque
 }
 
 
-static void get_pitches(struct encode_wq_s *wq,struct encode_request_s *request,u32 *pitch_w,u32 *pitch_h)
+static void get_pitches(struct encode_wq_s *wq, struct encode_request_s *request, u32 *pitch_w, u32 *pitch_h)
 {
 	u32 w_pitch_tmp = 0;
 	u32 h_pitch_tmp = 0;
@@ -1513,23 +1448,20 @@ static void get_pitches(struct encode_wq_s *wq,struct encode_request_s *request,
 		if (request->framesize == ENC_ALIGN_64(wq->pic.encoder_width) * ENC_ALIGN_64(wq->pic.encoder_height) * 3 / 2) {
 			w_pitch_tmp = ENC_ALIGN_64(wq->pic.encoder_width);
 			h_pitch_tmp = ENC_ALIGN_64(wq->pic.encoder_height);
-		}
-		else if (request->framesize == ENC_ALIGN_64(wq->pic.encoder_width) * ENC_ALIGN_16(wq->pic.encoder_height) * 3 / 2) {
+		} else if (request->framesize == ENC_ALIGN_64(wq->pic.encoder_width) * ENC_ALIGN_16(wq->pic.encoder_height) * 3 / 2) {
 			w_pitch_tmp = ENC_ALIGN_64(wq->pic.encoder_width);
 			h_pitch_tmp = ENC_ALIGN_16(wq->pic.encoder_height);
-		}
-		else if (request->framesize == ENC_ALIGN_32(wq->pic.encoder_width) * ENC_ALIGN_16(wq->pic.encoder_height) * 3 / 2) {
+		} else if (request->framesize == ENC_ALIGN_32(wq->pic.encoder_width) * ENC_ALIGN_16(wq->pic.encoder_height) * 3 / 2) {
 			w_pitch_tmp = ENC_ALIGN_32(wq->pic.encoder_width);
 			h_pitch_tmp = ENC_ALIGN_16(wq->pic.encoder_height);
-		}
-		else{
+		} else {
 			w_pitch_tmp = ENC_ALIGN_32(wq->pic.encoder_width);
 			h_pitch_tmp = wq->pic.encoder_height;
 		}
 	}
 	*pitch_w = w_pitch_tmp;
 	*pitch_h = h_pitch_tmp;
-	enc_pr(LOG_INFO,"pitch:%d,h_pitch:%d,width:%d,height:%d",w_pitch_tmp,h_pitch_tmp,wq->pic.encoder_width,wq->pic.encoder_height);
+	enc_pr(LOG_INFO, "pitch:%d,h_pitch:%d,width:%d,height:%d", w_pitch_tmp, h_pitch_tmp, wq->pic.encoder_width, wq->pic.encoder_height);
 }
 
 
@@ -1555,12 +1487,10 @@ static s32 set_input_format(struct encode_wq_s *wq,
 		dump_raw_input(wq, request);
 
 	picsize_x = ((wq->pic.encoder_width + 15) >> 4) << 4;
-	if (request->scale_enable) {
+	if (request->scale_enable)
 		picsize_y = ((wq->pic.encoder_height + 15) >> 4) << 4;
-	}
-	else {
+	else
 		picsize_y = wq->pic.encoder_height;
-	}
 	oformat = 0;
 
 	if ((request->type == LOCAL_BUFF)
@@ -1588,7 +1518,7 @@ static s32 set_input_format(struct encode_wq_s *wq,
 				input_y = (unsigned long)request->dma_cfg[0].paddr;
 				if (request->fmt == FMT_NV21
 					|| request->fmt == FMT_NV12) {
-					get_pitches(wq,request,&pitch,&h_pitch);
+					get_pitches(wq, request, &pitch, &h_pitch);
 					input_u = input_y + pitch * h_pitch;
 					input_v = input_u;
 				}
@@ -1627,13 +1557,13 @@ static s32 set_input_format(struct encode_wq_s *wq,
 				(enc_canvas_offset + 6);
 			ret = 0;
 
-			if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) || \
-				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) || \
-				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) || \
+			if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) ||
+				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) ||
+				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) ||
 				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_S7D)) {
 				/*
 				 * for t3, after scaling before goto MFDIN, need to config canvas with scaler buffer
-				 * */
+				 */
 				enc_pr(LOG_INFO, "reconfig with scaler buffer\n");
 				canvas_w = ((wq->pic.encoder_width + 31) >> 5) << 5;
 				iformat = 2;
@@ -1802,6 +1732,7 @@ static s32 set_input_format(struct encode_wq_s *wq,
 		if (request->scale_enable) {
 #ifdef CONFIG_AMLOGIC_MEDIA_GE2D
 			struct config_para_ex_s ge2d_config;
+
 			memset(&ge2d_config, 0,
 				sizeof(struct config_para_ex_s));
 			scale_frame(
@@ -1814,27 +1745,6 @@ static s32 set_input_format(struct encode_wq_s *wq,
 				(enc_canvas_offset + 6);
 			ret = 0;
 
-			/*
-			if (get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) {
-				enc_pr(LOG_INFO, "reconfig with scaler buffer\n");
-				canvas_w = ((wq->pic.encoder_width + 31) >> 5) << 5;
-				iformat = 2;
-
-				canvas_config_proxy(enc_canvas_offset + 6,
-					wq->mem.scaler_buff_start_addr,
-					canvas_w, picsize_y,
-					CANVAS_ADDR_NOWRAP,
-					CANVAS_BLKMODE_LINEAR);
-				canvas_config_proxy(enc_canvas_offset + 7,
-					wq->mem.scaler_buff_start_addr + canvas_w * picsize_y,
-					canvas_w, picsize_y / 2,
-					CANVAS_ADDR_NOWRAP,
-					CANVAS_BLKMODE_LINEAR);
-
-				input = ((enc_canvas_offset + 7) << 8) |
-					(enc_canvas_offset + 6);
-			}
-			*/
 
 			goto MFDIN;
 #else
@@ -1855,13 +1765,14 @@ static s32 set_input_format(struct encode_wq_s *wq,
 			iformat = (request->fmt == FMT_NV21) ? 2 : 3;
 			input = input & 0xffff;
 
-			if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) || \
-				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) || \
-				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) || \
+			if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) ||
+				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) ||
+				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) ||
 				(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_S7D)) {
 				struct canvas_s cs0, cs1;//, cs2
 				u32 y_addr, uv_addr, canvas_w, picsize_y;
 				u8 iformat = MAX_FRAME_FMT;
+
 				memset(&cs0, 0, sizeof(struct canvas_s));
 				memset(&cs1, 0, sizeof(struct canvas_s));
 
@@ -1930,8 +1841,8 @@ static void ConvertTable2Risc(void *table, u32 len)
 	u16 *tbl = (u16 *)table;
 
 	if ((len < 8) || (len % 8) || (!table)) {
-		enc_pr(LOG_ERROR, "ConvertTable2Risc tbl %p, len %d error\n",
-			table, len);
+		enc_pr(LOG_ERROR, "%s tbl %p, len %d error\n",
+		       __func__, table, len);
 		return;
 	}
 	for (i = 0; i < len / 8; i++) {
@@ -2813,31 +2724,33 @@ s32 amvenc_loadmc(const char *p, struct encode_wq_s *wq)
 {
 	ulong timeout;
 	s32 ret = 0;
-    if (fw_tee_enabled() && (get_cpu_major_id() >= AM_MESON_CPU_MAJOR_ID_SC2)) {
-        char *buf = vmalloc(0x1000 * 16);
-        int ret = -1;
-        enc_pr(LOG_INFO, "load firmware for t3 avc encoder\n");
-        if (get_firmware_data(VIDEO_ENC_H264, buf) < 0) {
-            //amvdec_disable();
-            enc_pr(LOG_ERROR, "get firmware for 264 enc fail!\n");
-            vfree(buf);
-            return -1;
-        }
 
-        WRITE_HREG(HCODEC_MPSR, 0);
-        WRITE_HREG(HCODEC_CPSR, 0);
-        ret = amvdec_loadmc_ex(VFORMAT_H264_ENC, p, buf);
+	if (fw_tee_enabled() && (get_cpu_major_id() >= AM_MESON_CPU_MAJOR_ID_SC2)) {
+		char *buf = vmalloc(0x1000 * 16);
+		int ret = -1;
 
-        if (ret < 0) {
-            //amvdec_disable();
-            vfree(buf);
-            enc_pr(LOG_ERROR, "amvenc: the %s fw loading failed, err: %x\n",
-                tee_enabled() ? "TEE" : "local", ret);
-            return -EBUSY;
-        }
-        vfree(buf);
-        return 0;
-    }
+		enc_pr(LOG_INFO, "load firmware for t3 avc encoder\n");
+		if (get_firmware_data(VIDEO_ENC_H264, buf) < 0) {
+			//amvdec_disable();
+			enc_pr(LOG_ERROR, "get firmware for 264 enc fail!\n");
+			vfree(buf);
+			return -1;
+		}
+
+		WRITE_HREG(HCODEC_MPSR, 0);
+		WRITE_HREG(HCODEC_CPSR, 0);
+		ret = amvdec_loadmc_ex(VFORMAT_H264_ENC, p, buf);
+
+		if (ret < 0) {
+			//amvdec_disable();
+			vfree(buf);
+			enc_pr(LOG_ERROR, "amvenc: the %s fw loading failed, err: %x\n",
+				 tee_enabled() ? "TEE" : "local", ret);
+			return -EBUSY;
+		}
+		vfree(buf);
+		return 0;
+	}
 
 	/* use static mempry*/
 	if (mc_addr == NULL) {
@@ -2909,39 +2822,6 @@ const u32 fix_mc[] __aligned(8) = {
  * If hcodec is not running, then a ucode is loaded and executed
  * instead.
  */
-/*void amvenc_dos_top_reg_fix(void)
-{
-	bool hcodec_on;
-	ulong flags;
-
-	spin_lock_irqsave(&lock, flags);
-
-	hcodec_on = vdec_on(VDEC_HCODEC);
-
-	if ((hcodec_on) && (READ_VREG(HCODEC_MPSR) & 1)) {
-		WRITE_HREG(HCODEC_CCPU_INTR_MSK, 1);
-		spin_unlock_irqrestore(&lock, flags);
-		return;
-	}
-
-	if (!hcodec_on)
-		vdec_poweron(VDEC_HCODEC);
-
-	amhcodec_loadmc(fix_mc);
-
-	amhcodec_start();
-
-	udelay(1000);
-
-	amhcodec_stop();
-
-	if (!hcodec_on)
-		vdec_poweroff(VDEC_HCODEC);
-
-	spin_unlock_irqrestore(&lock, flags);
-}
-*/
-
 bool amvenc_avc_on(void)
 {
 	bool hcodec_on = false;
@@ -2953,7 +2833,7 @@ bool amvenc_avc_on(void)
 	hcodec_on |= (encode_manager.wq_count > 0);
 
 	spin_unlock_irqrestore(&lock, flags);
-	enc_pr(LOG_INFO,"avc enc count:%d",encode_manager.wq_count);
+	enc_pr(LOG_INFO, "avc enc count:%d", encode_manager.wq_count);
 	return hcodec_on;
 }
 EXPORT_SYMBOL(amvenc_avc_on);
@@ -2969,9 +2849,9 @@ static s32 avc_poweron(u32 clock)
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2) {
 		hcodec_clk_config(1);
 		udelay(20);
-		if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) || \
-			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) || \
-			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) || \
+		if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) ||
+			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) ||
+			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) ||
 			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_S7D)) {
 			vdec_poweron(VDEC_HCODEC);
 			enc_pr(LOG_INFO, "vdec_poweron VDEC_HCODEC\n");
@@ -2980,11 +2860,6 @@ static s32 avc_poweron(u32 clock)
 			enc_pr(LOG_INFO, "pwr_ctrl_psci_smc PDID_T3_DOS_HCODEC on\n");
 		}
 		udelay(20);
-        /*
-        enc_pr(LOG_INFO, "hcodec powered on, hcodec clk rate:%ld, pwr_state:%d\n",
-            clk_get_rate(s_hcodec_clks.hcodec_aclk),
-            !pwr_ctrl_status_psci_smc(PDID_T3_DOS_HCODEC));
-        */
 	} else {
 		spin_lock_irqsave(&lock, flags);
 		WRITE_AOREG(AO_RTI_PWR_CNTL_REG0,
@@ -3015,14 +2890,11 @@ static s32 avc_poweron(u32 clock)
 	WRITE_VREG(DOS_SW_RESET1, 0xffffffff);
 	WRITE_VREG(DOS_SW_RESET1, 0);
 	/* Enable Dos internal clock gating */
-	if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) || \
-		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) || \
-		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) || \
+	if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) ||
+		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) ||
+		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) ||
 		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_S7D)) {
 		WRITE_VREG_BITS(DOS_GCLK_EN0, 0x7fff, 12, 15);
-		/*
-		 * WRITE_VREG(DOS_GCLK_EN0, 0xffffffff);
-		*/
 	} else {
 		hvdec_clock_enable(clock);
 	}
@@ -3058,9 +2930,9 @@ static s32 avc_poweroff(void)
 		hcodec_clk_config(0);
 		udelay(20);
 
-		if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) || \
-			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) || \
-			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) || \
+		if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) ||
+			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) ||
+			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) ||
 			(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_S7D)) {
 			vdec_poweroff(VDEC_HCODEC);
 			enc_pr(LOG_INFO, "vdec_poweroff VDEC_HCODEC\n");
@@ -3084,9 +2956,9 @@ static s32 avc_poweroff(void)
 	WRITE_VREG(DOS_MEM_PD_HCODEC, 0xffffffffUL);
 
 	/* disable HCODEC clock */
-	if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) || \
-		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) || \
-		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) || \
+	if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3) ||
+		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T5M) ||
+		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3X) ||
 		(get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_S7D)) {
 		WRITE_VREG_BITS(DOS_GCLK_EN0, 0, 12, 15);
 	} else
@@ -3154,7 +3026,7 @@ static irqreturn_t enc_isr(s32 irq_number, void *para)
 
 	/* NO printk here: this runs in hard-IRQ context (SPI mailbox_2) with
 	 * IRQs disabled; serial-console printk here hard-hung the board.
-	 * IRQ latency is measured from process context via amvenc_stg hw delta. */
+	 */
 	WRITE_HREG(HCODEC_IRQ_MBOX_CLR, 1);
 
 	manager->encode_hw_status  = READ_HREG(ENCODER_STATUS);
@@ -3225,26 +3097,16 @@ static s32 convert_request(struct encode_wq_s *wq, u32 *cmd_info)
 		wq->request.scale_enable = cmd_info[15];
 
 		enc_pr(LOG_INFO, "hwenc: wq->pic.encoder_width %d, framesize:%d",
-		      wq->pic.encoder_width,wq->request.framesize);
+		      wq->pic.encoder_width, wq->request.framesize);
 		enc_pr(LOG_INFO, "wq->pic.encoder_height:%d, request fmt=%d\n",
 		      wq->pic.encoder_height, wq->request.fmt);
 
-		if (/*((wq->pic.encoder_width >= 1280 && wq->pic.encoder_height >= 720) ||
-			(wq->pic.encoder_width >= 720 && wq->pic.encoder_height >= 1280))
-			&& */wq->request.fmt == FMT_RGBA8888/* && wq->pic.color_space != GE2D_FORMAT_BT601*/) {
+		if (wq->request.fmt == FMT_RGBA8888) {
 			wq->request.scale_enable = 1;
 			wq->request.src_w = wq->pic.encoder_width;
 			wq->request.src_h = wq->pic.encoder_height;
 			enc_pr(LOG_INFO, "hwenc: force wq->request.scale_enable=%d\n", wq->request.scale_enable);
 		}
-		/*
-		if (get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T3 && wq->request.type == CANVAS_BUFF) {
-			wq->request.scale_enable = 1;
-			wq->request.src_w = wq->pic.encoder_width;
-			wq->request.src_h = wq->pic.encoder_height;
-			enc_pr(LOG_DEBUG, "hwenc: t3 canvas source, force wq->request.scale_enable=%d\n", wq->request.scale_enable);
-		}
-		*/
 
 		wq->request.nr_mode =
 			(nr_mode > 0) ? nr_mode : cmd_info[16];
@@ -3305,9 +3167,10 @@ static s32 convert_request(struct encode_wq_s *wq, u32 *cmd_info)
 			data_offset += 3;
 		}
 		//add qp range check
-		enc_pr(LOG_INFO, "wq->request.quant %d \n", wq->request.quant);
+		enc_pr(LOG_INFO, "wq->request.quant %d\n", wq->request.quant);
 		{
 			u8 *qp_tb = (u8 *)(&wq->quant_tbl_i4[0]);
+
 			for (i = 0; i < 32; i++) {
 				if (*qp_tb > 51) {
 					enc_pr(LOG_ERROR, "i4 %d ", *qp_tb);
@@ -3507,7 +3370,7 @@ void amvenc_avc_start_cmd(struct encode_wq_s *wq,
 
 	if (reload_flag)
 		amvenc_start();
-	enc_pr(LOG_ALL, "amvenc_avc_start cmd out, request:%p.\n", (void*)request);
+	enc_pr(LOG_ALL, "amvenc_avc_start cmd out, request:%p.\n", (void *)request);
 }
 
 static void dma_flush(u32 buf_start, u32 buf_size)
@@ -3636,7 +3499,7 @@ static s32 avc_init(struct encode_wq_s *wq)
 	r = amvenc_avc_start(wq, clock_level);
 
 	enc_pr(LOG_DEBUG,
-		"init avc encode. microcode %d, ret=%d, wq:%px\n",
+		"init avc encode. microcode %d, ret=%d, wq:%p\n",
 		encode_manager.ucode_index, r, (void *)wq);
 	return 0;
 }
@@ -3654,8 +3517,8 @@ static s32 amvenc_avc_light_reset(struct encode_wq_s *wq, u32 value)
 	r = amvenc_avc_start(wq, clock_level);
 
 	enc_pr(LOG_DEBUG,
-		"amvenc_avc_light_reset finish, wq:%px, ret=%d\n",
-		 (void *)wq, r);
+		"%s finish, wq:%p, ret=%d\n",
+		__func__, (void *)wq, r);
 	return r;
 }
 
@@ -3804,15 +3667,16 @@ static void avc_instance_submit(struct encode_wq_s *wq, u32 amrisc_cmd)
 			wq->pic.enable_svc, wq->pic.non_ref_cnt);
 	}
 	if (wq->pic.enable_svc) {
-		wq->pic.non_ref_cnt ++;
+		wq->pic.non_ref_cnt++;
 		if (wq->pic.non_ref_cnt > wq->pic.non_ref_limit) {
 			enc_pr(LOG_INFO, "Svc clear cnt %d conf %d\n",
 				wq->pic.non_ref_cnt,
 				wq->pic.non_ref_limit);
 			wq->pic.non_ref_cnt = 0;
-		} else
-		enc_pr(LOG_INFO,"Svc increase non ref counter to %d\n",
-			wq->pic.non_ref_cnt );
+		} else {
+			enc_pr(LOG_INFO, "Svc increase non ref counter to %d\n",
+				 wq->pic.non_ref_cnt);
+		}
 	}
 #else
 	amrisc_cmd = wq->mem.dblk_buf_canvas;
@@ -3958,6 +3822,7 @@ static long amvenc_avc_ioctl(struct file *file, u32 cmd, ulong arg)
 	s32 canvas = -1;
 	struct canvas_s dst;
 	u32 cpuid;
+
 	memset(&dst, 0, sizeof(struct canvas_s));
 	switch (cmd) {
 	case AMVENC_AVC_IOC_GET_ADDR:
@@ -4198,6 +4063,7 @@ static s32 encode_process_request(struct encode_manager_s *manager,
 		if (request->flush_flag & AMVENC_FLUSH_FLAG_CBR
 			&& get_cpu_type() >= MESON_CPU_MAJOR_ID_GXTVBB) {
 			void *vaddr = wq->mem.cbr_info_ddr_virt_addr;
+
 			ConvertTable2Risc(vaddr, 0xa00);
 			//buf_start = getbuffer(wq, ENCODER_BUFFER_CBR);
 			codec_mm_dma_flush(vaddr, wq->mem.cbr_info_ddr_size, DMA_TO_DEVICE);
@@ -4276,7 +4142,7 @@ Again:
 			manager->encode_hw_status = ENCODER_ERROR;
 			enc_pr(LOG_DEBUG, "avc encode light reset --- ");
 			enc_pr(LOG_DEBUG,
-				"frame type: %s, size: %dx%d, wq: %px\n",
+				"frame type: %s, size: %dx%d, wq: %p\n",
 				(request->cmd == ENCODER_IDR) ? "IDR" : "P",
 				wq->pic.encoder_width,
 				wq->pic.encoder_height, (void *)wq);
@@ -4346,7 +4212,7 @@ s32 encode_wq_add_request(struct encode_wq_s *wq)
 	memcpy(&pitem->request, &wq->request, sizeof(struct encode_request_s));
 
 	enc_pr(LOG_INFO, "new work request %p, vaddr %p, paddr %p\n", &pitem->request,
-		pitem->request.dma_cfg[0].vaddr,pitem->request.dma_cfg[0].paddr);
+		pitem->request.dma_cfg[0].vaddr, pitem->request.dma_cfg[0].paddr);
 
 	memset(&wq->request, 0, sizeof(struct encode_request_s));
 	wq->request.dma_cfg[0].fd = -1;
@@ -4378,7 +4244,7 @@ struct encode_wq_s *create_encode_work_queue(void)
 	u32 i, max_instance;
 	struct Buff_s *reserve_buff;
 
-	encode_work_queue = kzalloc(sizeof(struct encode_wq_s), GFP_KERNEL);
+	encode_work_queue = kzalloc_obj(struct encode_wq_s, GFP_KERNEL);
 	if (IS_ERR(encode_work_queue)) {
 		enc_pr(LOG_ERROR, "can't create work queue\n");
 		return NULL;
@@ -4635,7 +4501,6 @@ static s32 encode_monitor_thread(void *data)
 	while (!kthread_should_stop())
 		msleep(20);
 
-	enc_pr(LOG_DEBUG, "exit encode_monitor_thread.\n");
 	return 0;
 }
 
@@ -4699,8 +4564,6 @@ static s32 encode_wq_init(void)
 {
 	u32 i = 0;
 	struct encode_queue_item_s *pitem = NULL;
-
-	enc_pr(LOG_DEBUG, "encode_wq_init.\n");
 
 	spin_lock_init(&encode_manager.event.sem_lock);
 	spin_lock(&encode_manager.event.sem_lock);
@@ -4896,10 +4759,10 @@ static ssize_t encode_status_show(KV_CLASS_CONST struct class *cla,
 	}
 	return snprintf(buf, 40, "encode max instance: %d\n", max_instance);
 }
-#if LINUX_VERSION_CODE <= KERNEL_VERSION(4,13,1)
+#if LINUX_VERSION_CODE <= KERNEL_VERSION(4, 13, 1)
 static struct class_attribute amvenc_class_attrs[] = {
 	__ATTR(encode_status,
-	S_IRUGO | S_IWUSR,
+	0644,
 	encode_status_show,
 	NULL),
 	__ATTR_NULL
@@ -4987,9 +4850,9 @@ static s32 avc_mem_device_init(struct reserved_mem *rmem, struct device *dev)
 			amvenc_buffspec[0].min_buffsize;
 		if (encode_manager.max_instance > MAX_ENCODE_INSTANCE)
 			encode_manager.max_instance = MAX_ENCODE_INSTANCE;
-		encode_manager.reserve_buff = kzalloc(
-			encode_manager.max_instance *
-			sizeof(struct Buff_s), GFP_KERNEL);
+		encode_manager.reserve_buff = kzalloc_objs(struct Buff_s,
+					     encode_manager.max_instance,
+					     GFP_KERNEL);
 		if (encode_manager.reserve_buff) {
 			u32 i;
 			struct Buff_s *reserve_buff;
@@ -5058,7 +4921,7 @@ static s32 amvenc_avc_probe(struct platform_device *pdev)
 
 	if (idx != 0) {
 		enc_pr(LOG_DEBUG,
-			"amvenc_avc_probe -- reserved memory config fail.\n");
+			"%s -- reserved memory config fail.\n", __func__);
 	}
 
 
@@ -5080,7 +4943,7 @@ static s32 amvenc_avc_probe(struct platform_device *pdev)
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2) {
 		if (hcodec_clk_prepare(&pdev->dev, &s_hcodec_clks)) {
 			//err = -ENOENT;
-			enc_pr(LOG_ERROR, "[%s:%d] probe hcodec enc failed\n", __FUNCTION__, __LINE__);
+			enc_pr(LOG_ERROR, "[%s:%d] probe hcodec enc failed\n", __func__, __LINE__);
 			//goto ERROR_PROBE_DEVICE;
 			return -EINVAL;
 		}
@@ -5143,13 +5006,6 @@ static struct platform_driver amvenc_avc_driver = {
 	}
 };
 
-/*
-static struct codec_profile_t amvenc_avc_profile = {
-	.name = "avc",
-	.profile = ""
-};
-*/
-
 static s32 __init amvenc_avc_driver_init_module(void)
 {
 	if ((get_cpu_major_id() == AM_MESON_CPU_MAJOR_ID_T7) ||
@@ -5207,7 +5063,7 @@ static int enc_dma_buf_map(struct enc_dma_cfg *cfg)
 		enc_pr(LOG_ERROR, "error input param\n");
 		return -EINVAL;
 	}
-	enc_pr(LOG_INFO, "enc_dma_buf_map, fd %d\n", cfg->fd);
+	enc_pr(LOG_INFO, "%s, fd %d\n", __func__, cfg->fd);
 
 	fd = cfg->fd;
 	dev = cfg->dev;
@@ -5216,7 +5072,7 @@ static int enc_dma_buf_map(struct enc_dma_cfg *cfg)
 
 	dbuf = dma_buf_get(fd);
 	if (dbuf == NULL) {
-		enc_pr(LOG_ERROR, "failed to get dma buffer,fd %d\n",fd);
+		enc_pr(LOG_ERROR, "failed to get dma buffer,fd %d\n", fd);
 		return -EINVAL;
 	}
 
@@ -5253,7 +5109,6 @@ static int enc_dma_buf_get_phys(struct enc_dma_cfg *cfg, unsigned long *addr)
 	struct sg_table *sg_table;
 	struct page *page;
 	int ret;
-	enc_pr(LOG_INFO, "enc_dma_buf_get_phys in\n");
 
 	ret = enc_dma_buf_map(cfg);
 	if (ret < 0) {
@@ -5266,7 +5121,7 @@ static int enc_dma_buf_get_phys(struct enc_dma_cfg *cfg, unsigned long *addr)
 		*addr = PFN_PHYS(page_to_pfn(page));
 		ret = 0;
 	}
-	enc_pr(LOG_INFO, "enc_dma_buf_get_phys 0x%lx\n", *addr);
+	enc_pr(LOG_INFO, "%s 0x%lx\n", __func__, *addr);
 	return ret;
 }
 
@@ -5299,7 +5154,7 @@ static void enc_dma_buf_unmap(struct enc_dma_cfg *cfg)
 	dma_buf_detach(dbuf, d_att);
 
 	dma_buf_put(dbuf);
-	enc_pr(LOG_DEBUG, "enc_dma_buffer_unmap fd %d\n",fd);
+	enc_pr(LOG_DEBUG, "enc_dma_buffer_unmap fd %d\n", fd);
 }
 
 

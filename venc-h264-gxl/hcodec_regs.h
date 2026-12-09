@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /*
  * include/linux/amlogic/media/registers/regs/hcodec_regs.h
  *

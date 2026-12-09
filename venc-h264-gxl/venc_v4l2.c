@@ -131,7 +131,8 @@ static void venc_rc_update(struct venc_ctx *ctx, u32 size, bool idr)
 		return;
 	/* no IDR allowance: the bucket already amortizes the keyframe cost
 	 * over the following frames; a 4x allowance (old P-only loop) made
-	 * cheap IDRs pull QP down and biased the mean ~1.25x above target */
+	 * cheap IDRs pull QP down and biased the mean ~1.25x above target
+	 */
 	pct = div64_u64((u64)size * 100, target);
 	/* proportional: one half-QP per 15% error, deadband ~12%, max +-3 QP */
 	step = clamp_t(int, (pct - 100) / 15, -6, 6);
@@ -736,7 +737,7 @@ static int venc_open(struct file *file)
 	struct venc_ctx *ctx;
 	int ret;
 
-	ctx = kzalloc(sizeof(*ctx), GFP_KERNEL);
+	ctx = kzalloc_obj(*ctx, GFP_KERNEL);
 	if (!ctx)
 		return -ENOMEM;
 	ctx->vdev = venc;
@@ -799,7 +800,7 @@ int avc_v4l2_register(struct device *dev)
 	struct video_device *vfd;
 	int ret;
 
-	venc = kzalloc(sizeof(*venc), GFP_KERNEL);
+	venc = kzalloc_obj(*venc, GFP_KERNEL);
 	if (!venc)
 		return -ENOMEM;
 	venc->dev = dev;

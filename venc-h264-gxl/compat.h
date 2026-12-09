@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-2.0
+/* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Minimal stand-ins for the Amlogic vendor-kernel APIs used by encoder.c,
  * implemented on mainline for GXL / S905W (meson-gxlx2).

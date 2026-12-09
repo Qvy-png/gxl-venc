@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Copyright (C) 2017 Amlogic, Inc. All rights reserved.
  *
@@ -107,8 +108,8 @@
 
 #define enc_pr(level, x...) \
 	do { \
-		if (level >= encode_print_level) \
-			printk(x); \
+		if ((level) >= encode_print_level) \
+			printk(KERN_DEFAULT x); \
 	} while (0)
 
 #define AMVENC_AVC_IOC_MAGIC  'E'
@@ -281,7 +282,7 @@ struct encode_meminfo_s {
 	u32 cbr_info_ddr_start_addr;
 	u32 cbr_info_ddr_size;
 
-	u8 * cbr_info_ddr_virt_addr;
+	u8 *cbr_info_ddr_virt_addr;
 
 	s32 dblk_buf_canvas;
 	s32 ref_buf_canvas;

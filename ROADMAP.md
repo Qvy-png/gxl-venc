@@ -44,10 +44,11 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       before risky ops. Spontaneous userspace stall observed 10:55–11:02 (kernel alive,
       sshd/getty dead, sysrq masked except s/b) — recovered via UART SysRq s+b; cause
       unknown, pre-encoder-load, not reproducible so far.
-- [ ] **C — Code**: working tree committed, debug instrumentation removed or behind a param,
-      checkpatch-clean series ready for upstream (posting = user decision, NOT unattended).
-      Step 1 (strip instrumentation) DONE 12:45; step 2 (checkpatch) pending. Burst-input
-      duplication "bug" investigated and closed as ffmpeg fps-conversion artifact (13:40).
+- [x] **C — Code**: DONE 2026-12-09 14:15. Instrumentation stripped (step 1, 12:45);
+      checkpatch pass (step 2) took 166 findings → 0 errors / 7 accepted warnings
+      (4× LINUX_VERSION_CODE dual-kernel gates + 3 paired constant-comparison lines).
+      Burst-input duplication "bug" investigated and closed as ffmpeg fps-conversion
+      artifact (13:40).
 - [ ] **R — Report**: README updated with final measured numbers + known limitations.
 
 User is unreachable ("I can't attend anything. Just get it to work."). So: ZERO questions,
@@ -56,7 +57,33 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 13:40)
+## Current position (2026-12-09 14:15)
+
+- **C step 2 DONE — checkpatch pass.** Auto `--fix-inplace` (needs `-f`; 166→57) +
+  scripted manual pass (57→7). Changes: SPDX headers ×4, dead commented-out vendor
+  blocks deleted (~230 lines: cav_lut_info_store, amvenc_dos_top_reg_fix, T3 dead
+  branches, #if 0 switch in select_ucode, codec_profile_t), #if 1/#else markers
+  removed, CHECK_RET do-while wrap, T3||-chain line continuations, block-comment
+  style, %px→%p ×3, __func__ in strings ×8, 3 pure ftrace-like trace prints deleted,
+  kzalloc(_objs) helpers ×3, TEE-block indent normalization, enc_pr now
+  printk(KERN_DEFAULT x) (identical behavior, silences KERN-level warning).
+  Builds clean vs 7.2 AND 6.18 (kzalloc_obj exists in both; 6.18 shows pre-existing
+  -Wmissing-prototypes vendor gaps — upstream follow-up item, not checkpatch).
+- **HANG EVENT + CONTROL PROOF**: first style-ko 100f 1080p run hard-hung the board
+  (14:09, watchdog reboot 14:10:39). Control (rebuilt 8879869 ko, md5 3120ccb1
+  bit-identical = reproducible build) PASSED same test; style ko then PASSED the same
+  test ×2 AND full S-matrix re-run 5×(insmod+300f 1080p+rmmod): all 300/300 frames,
+  bit-identical 6957619 B output every run (deterministic), 9.46–11.14 s wall incl.
+  lavfi render (26.9–31.7 fps), zero hangs. Verdict: one-off bench flake (board had a
+  spontaneous stall at 10:55 with no encoder loaded; same hang signature).
+- Next: **R — README** with final numbers (34.8 fps 1080p / 122 fps 480p, RC ratios
+  0.81–1.06, PSNR 47–59 dB, S matrix ×2 incl. style ko) + known limitations
+  (CAVLC-only, no HEVC encode on GXL, NM12 wedge story, QP-floor/ceiling content
+  limits, missing-prototypes cleanup, upstream posting = user decision).
+- P2b FORBIDDEN stands (no clock changes). Final acceptance still includes the
+  30-min 1080p soak — run it against the style ko during/after R.
+
+## Previous position (2026-12-09 13:40)
 
 - **C2 CLOSED — NOT A DRIVER BUG.** The burst-input "+N/5 duplication" was
   ffmpeg's fps conversion: rawvideo demuxer defaults to 25 fps input, output
@@ -249,3 +276,10 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
     already). No code change to main this tick (tree stayed 8879869, reproducible build re-
     confirmed md5 3120ccb1). Board left clean (module rmmod'd, /tmp wiped). Next: C step 2
     (checkpatch pass), then R (README).
+- 2026-12-09 14:15 — **C step 2 DONE: checkpatch pass.** 166 findings -> 0 errors/7 accepted (version gates). 
+Auto --fix-inplace + scripted manual pass: SPDX x4, ~230 lines dead vendor code deleted, CHECK_RET do-while, %px->%p, __func__ x8, 
+3 trace prints dropped, kzalloc_objs x3, enc_pr->printk(KERN_DEFAULT) (behavior-identical). Builds clean 7.2+6.18. 
+First style-ko 1080p run hard-hung board (14:09, watchdog recovered); control ko (rebuilt 8879869, md5 match) passed same test, 
+style ko then passed x2 + FULL S-matrix re-run 5x300f 1080p: 300/300 every run, bit-identical 6957619 B, 26.9-31.7 fps wall incl render, 
+zero hangs -> verdict: one-off bench flake (board had encoder-free stall at 10:55, same signature). Committed, pushed. 
+Next tick: R (README) + 30-min soak on style ko.

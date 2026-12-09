@@ -34,7 +34,8 @@ void canvas_read(u32 index, struct canvas_s *p)
  * stand-in) makes EVERY access to the whole DOS window take ~650us
  * (gate-toggle proven). Phase-0 showed HCODEC answers fine with the MPEG
  * gate left OFF — it likely only feeds the legacy MPEG-2 path. Default:
- * skip it on GX; keep as an option for bring-up experiments. */
+ * skip it on GX; keep as an option for bring-up experiments.
+ */
 static bool skip_mpeg_gate = true;
 module_param(skip_mpeg_gate, bool, 0644);
 
