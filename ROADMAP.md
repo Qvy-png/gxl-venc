@@ -54,7 +54,38 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 12:10)
+## Current position (2026-12-09 12:45)
+
+- **C step 1 DONE (this tick): instrumentation stripped from main.** Removed
+  trc() ring + trc_dump, lat_probe suite, seg_* accumulators, rc_qp/rc_sz
+  per-frame log, trace_stage + lat_probe_on params, enq_kt field (9.8 KB,
+  317 lines; perf-instrument branch keeps the full suite). NEUTRALITY PROVEN
+  by control: pre-cleanup ko (rebuilt HEAD, md5 344df9a2 = exact match →
+  reproducible build) vs clean ko on identical 30f 1080p test → bit-identical
+  PSNR (11.900872 both) and identical frame counts. Encoder-only throughput
+  re-measured with file input (no lavfi render overhead): 100f 1080p in
+  2.744 s = **36.4 fps** — no regression.
+- **NEW BUG FOUND (C2): burst-input frame duplication + reorder.** Raw-file
+  (burst) input: 30f in → **36 out**, 100f in → **120 out** (exactly +N/5).
+  Verified pattern at 30f: first 6 decoded frames are early encodes of
+  src0..5 (dec0 lossless vs src0), then the full stream src0..29 arrives with
+  a **6-frame pipeline delay** (dec[k+6]==src[k], PSNR 47.9–65.4 dB).
+  Pipe (paced) input is clean: 300f→300f. Suspect the v4l2_m2m wrapper
+  queue/dequeue handoff under burst submission. MUST FIX before C done —
+  any real client (ffmpeg file/pipe races, gstreamer) can hit this.
+- **PSNR RECIPE CORRECTION (supersedes skill pitfall note):** NV12 is NOT
+  byte-identical to I420 — UV is interleaved. Reading an NV12 file as
+  yuv420p scrambles chroma → bogus 11.9 dB (u/v ~6.5, luma fine). Correct:
+  `ffmpeg -f rawvideo -pix_fmt nv12 -i src.nv12 -pix_fmt yuv420p -f rawvideo srcp.yuv`
+  then compare planar-vs-planar. True tail PSNR @4M testsrc: 47.9–65.4 dB.
+- **RC convergence gap (refinement, not blocker):** first ~28 frames ramp
+  34→65 dB at 4M/testsrc (bucket starts empty, initial QP too high).
+- Next: **C2 — wrapper burst-input duplication fix** (venc_v4l2.c queue
+  accounting), then checkpatch pass, then R — README.
+- P2b FORBIDDEN stands (no clock changes). Stability matrix must be re-run
+  after C2 fix.
+
+## Previous position (2026-12-09 12:10)
 
 - **P SOLVED** (skip_mpeg_gate, 31639d3): 1080p 34.8 fps sustained, 640x480 122 fps.
 - **S SOLVED** (11:07 tick): stability matrix 5×1080p + 5×reload all clean, mean 33.3 fps.
@@ -174,3 +205,14 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   pkill -f footguns (pattern matched own command line — split commands instead).
   Committed 80d5a05, pushed forgejo/main. Board left clean (module unloaded).
   Next tick: C — code cleanup (gate instrumentation, checkpatch series).
+- 2026-12-09 12:45 — **C step 1: instrumentation stripped (9.8 KB, 317 lines).** trc ring,
+  lat_probe, seg_*, rc_qp/rc_sz dumps, trace_stage/lat_probe_on params, enq_kt — all gone
+  from main (perf-instrument branch keeps them). Control experiment proved neutrality:
+  rebuilt pre-cleanup HEAD ko (md5 344df9a2, reproducible build) vs clean ko on identical
+  30f 1080p test → bit-identical results. Clean-build smoke PASS (640x480 + 300f 1080p
+  300/300 frames). Encoder-only file-input bench: 100f 1080p in 2.744 s = 36.4 fps.
+  TWO REAL FINDINGS: (1) burst/file input emits N+N/5 frames with 6-frame pipeline delay
+  (30->36, 100->120; pipe input clean 300->300) — wrapper queue-handoff bug, next step C2;
+  (2) PSNR recipe was wrong — NV12 UV is interleaved, reading it as I420 scrambles chroma
+  (bogus 11.9 dB); correct planar-vs-planar tail PSNR 47.9-65.4 dB @4M. Board left clean.
+  Next tick: C2 — venc_v4l2.c burst duplication fix.
