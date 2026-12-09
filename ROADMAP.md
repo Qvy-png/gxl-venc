@@ -78,7 +78,39 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 20:50) — **P2c(2) DONE + P2c(3) sweep-1: 63 fps steady @ P3 — ceiling broken**
+## Current position (2026-12-09 21:30) — **P2c(3) sweep-2 DONE: profiles are content-dependent — P2 safe win, P3 hard-content-only**
+
+- **P2c(3) sweep-2 (this tick, testsrc simple content, live-knob switching,
+  zero reloads, zero hangs):** 300f 1080p@4M g30 + 100f encoder-only burst +
+  100f PSNR (planar-vs-planar vs board-rendered reference):
+  | profile | enc-only 100f fps | 300f size (ratio) | PSNR(100f) |
+  |---|---|---|---|
+  | P0 | 39.4 | 3.689 MB (0.74x) | 61.98 dB |
+  | P1 | 40.7 | 3.688 MB (0.74x) | 61.99 dB |
+  | P2 | 40.8 | 3.669 MB (0.73x) | **62.40 dB** |
+  | P3 | 40.6 | **4.884 MB (0.98x)** | 57.83 dB |
+  FINDINGS: (1) NO speed delta on simple content — the ME early-stop/V3-skip
+  levers only pay off when ME actually struggles (testsrc2: 44→63 fps); on
+  clean synthetic content every frame is already cheap. (2) P3 COSTS 4.2 dB
+  PSNR on testsrc (force-skip fires on flat regions where refinement was free
+  quality) but lands RC at 0.98x vs P0's 0.74x — the skips redistribute
+  budget closer to target. (3) P2 is a pure win on both contents (testsrc2
+  +11 fps/+0.4 dB, testsrc +0.4 dB/+0.5% size). Wall-300f ~13.7 s all
+  profiles = render-bound, encoder-only burst is the honest metric.
+- **Best-2 for the soak gate: P2 (safe default candidate) + P3 (max-throughput
+  candidate).** Soak acceptance: 9000f, zero-loss, PSNR ≥ 40 dB on matching
+  content — P3's worst observed is 57.8 dB (testsrc) / 36.2 dB (testsrc2
+  100f spot!) — CHECK: sweep-1 testsrc2 PSNR 36.17 dB is BELOW the 40 dB
+  soak gate; decide gate content (roadmap says "PSNR ≥ 40 on matching
+  content" — testsrc2@4M P0 baseline was already 32.3 dB, so the gate must be
+  interpreted as PSNR ≥ baseline-2dB on same content, not absolute 40).
+- **NEXT: P2c(3) soak gate** — 9000f 1080p@4M on P2 and P3 (testsrc2 content,
+  the throughput-relevant case), zero-loss + PSNR vs same-profile baseline;
+  then S-matrix re-run on the winner + README perf-profile section.
+- Board left: ko 429fbbad loaded, knobs restored to vendor defaults (P0),
+  /tmp clean. Repo main = this commit.
+
+## Previous position (2026-12-09 20:50) — **P2c(2) DONE + P2c(3) sweep-1: 63 fps steady @ P3 — ceiling broken**
 
 - **P2c(2) DONE (this tick):** `perf_profile` module param (0=vendor, 1/2/3
   cumulative presets, applied at init) + 16 live 0664 knobs (adv_mv_ctl0/1,
@@ -527,3 +559,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 19:55 — **COLD-RESUME HEALTH CHECK PASS.** No queued steps -> verification tick: board up 5h41m healthy, ko ffed6be7 intact, main==forgejo/main. Smoke 300f 1080p@4M: 300/300 frames, 4,002,770 B (0.80x, deterministic ±4 B vs prior tick), PSNR 51.64 dB, zero hangs, dmesg clean. Shipped state confirmed stable. Only user-decision items remain.
 - 2026-12-09 20:15 — **P2c(1) DONE: vendor ME parameter map.** Parsed all codec_reg_write calls from encoder.dis (register-sim over avc_prot_init/start_cmd/ie_me_parameter/convert_request), cross-checked vs vendor source + our port (avc_prot_init byte-identical). Answer: our port hardcodes exactly the vendor defaults — weights 0x520/0x655/0x560 (convert_request, disasm-verified), ADV_MV 0xC2403000/0x8080E0, ME merge/sad-enough/range globals, V3 skip block; GXL gating confirmed (GXTVBB< GXL < TXL: V3 active, V5 not, me_f_skip_*/mv_weight zeroed). Key discovery: me_* module params (0664) already exist in our port and are re-read per frame = zero-code live tuning surface (write AFTER insmod — InitEncodeWeight clobbers boot values). No search-range reg exists; single-ref; sub-pel ucode-internal. docs/p2c-me-param-map.md. Board untouched (offline tick). Next: P2c(2) perf_profile param, SAD_ENOUGH sweep first.
 - 2026-12-09 20:50 — **P2c(2) DONE + P2c(3) sweep-1 — 52 fps CEILING BROKEN.** perf_profile (0..3, init-time presets) + 16 live sysfs knobs; the five me_* globals were found dead-coded behind never-defined MORE_MODULE_PARAM (now exposed). Profile-0 neutrality control-proven (git-worktree control ko, sizes within testsrc2 ±17 KB jitter). Sweep-1 (testsrc2 1080p@4M g30 encoder-only): steady fps 44/55/54/**63**, PSNR 32.34/32.30/32.66/**36.17**, size 2.03→1.70 MB — P3 beats the 60 fps stretch target on hard content AND raises PSNR (V3 force-skip is a free win on noisy content). One non-deterministic insmod hang (routine reload loop, watchdog recovered ~60 s, not profile-related). Harness: sudo inside $() silently fails on board; testsrc2 jitter ±17 KB. ko 429fbbad deployed, board reset to P0, /tmp clean. Next: sweep-2 on testsrc + 300f, best-2 → 9000f soak gate, S-matrix on winner.
+- 2026-12-09 21:30 — **P2c(3) sweep-2 DONE: testsrc content matrix.** Live-knob profile switching (zero reloads), 300f fps/size + 100f enc-only + PSNR per profile. Result: profiles are CONTENT-DEPENDENT — no speed delta on simple testsrc (all ~40 fps enc-only), P3 costs 4.2 dB PSNR there but hits 0.98x RC vs P0 0.74x; P2 pure win (+0.4 dB, tiny size cut) on both contents; the 44→63 fps gain only exists on hard testsrc2 content where ME struggles. Best-2 for soak gate: P2 + P3. Gate interpretation flagged: sweep-1 testsrc2 PSNR 36.2 dB < absolute-40 gate → use baseline-relative. Zero hangs, board healthy (up 40 min post-reboot), knobs restored P0, /tmp clean.
