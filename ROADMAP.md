@@ -78,7 +78,39 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 20:15) — **P2c step (1) DONE — vendor ME parameter map complete**
+## Current position (2026-12-09 20:50) — **P2c(2) DONE + P2c(3) sweep-1: 63 fps steady @ P3 — ceiling broken**
+
+- **P2c(2) DONE (this tick):** `perf_profile` module param (0=vendor, 1/2/3
+  cumulative presets, applied at init) + 16 live 0664 knobs (adv_mv_ctl0/1,
+  me_skip_line, 3 mode-decision weights, 4 V3 skip thresholds, and the five
+  me_* early-stop globals — which turned out to be dead-coded behind the never
+  defined MORE_MODULE_PARAM ifdef; map doc corrected). Profile-0 NEUTRALITY
+  control-proven vs pre-change ko (sizes within testsrc2 jitter ±17 KB).
+  ko md5 429fbbad.
+- **P2c(3) sweep-1 (testsrc2 1080p@4M g30, encoder-only):** steady fps
+  P0 44 / P1 55 / P2 54 / **P3 63**; wall-100f 26.2→38.1 fps; PSNR(100f)
+  32.34/32.30/32.66/**36.17** dB; size 2.03→1.70 MB. **P3 EXCEEDS the 60 fps
+  stretch target on the hard content while IMPROVING PSNR +3.8 dB** (V3
+  force-skip converts noisy MBs to skips — cheaper and smoother at fixed
+  budget). 300f cross-check: P3 4.88 MB/37.2 dB vs P0 6.13 MB/32.5 dB.
+  Zero hangs across all profile encodes; live-sysfs switching == insmod-param
+  (sizes match ±100 B).
+- **BOARD EVENT:** one non-deterministic insmod hang during a routine
+  rmmod/insmod loop iteration (after 4 successful profile reloads — NOT
+  profile-related, known insmod-hang flakiness); systemd watchdog recovered
+  in ~60 s, /tmp re-staged, work continued. Harness lessons: sudo inside
+  $(...) command-substitution silently fails on the board (run top-level);
+  testsrc2 run-to-run size jitter is ±17 KB (use testsrc for tight
+  determinism checks).
+- **NEXT: P2c(3) sweep-2** — testsrc (simple) content matrix + 300f bench
+  timing per profile; then best-2 (likely P3 + P2) → 9000f soak gate
+  (zero-loss, PSNR ≥ 40 on matching content), S-matrix re-run on winner,
+  README perf-profile section. Consider P4 = P3 + SAD early-stop push for
+  the >63 fps chase; also me_skip_line decimation as an untested lever.
+- Board left: ko 429fbbad loaded, knobs reset to vendor defaults (P0), /tmp
+  clean. Repo main = this commit.
+
+## Previous position (2026-12-09 20:15) — **P2c step (1) DONE — vendor ME parameter map complete**
 
 - **P2c(1) DONE (this tick, user priority override):** every `codec_reg_write`
   in the vendor GXL `encoder.ko` parsed out of `encoder.dis` with a
@@ -494,3 +526,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 19:45 — **-Wmissing-prototypes cleanup DONE (last technical follow-up).** 13 vendor functions verified encoder.c-only, made static (445a121). W=1 7.2: 0 missing-prototypes, no new warnings; 6.18 default build now warning-free. ko ffed6be7 deployed: insmod+reload clean, 300f 1080p@4M 300/300, 4,002,774 B (0.80x), PSNR 51.6 dB, zero hangs. Only user-decision items remain (upstream posting, 6.18 runtime validation).
 - 2026-12-09 19:55 — **COLD-RESUME HEALTH CHECK PASS.** No queued steps -> verification tick: board up 5h41m healthy, ko ffed6be7 intact, main==forgejo/main. Smoke 300f 1080p@4M: 300/300 frames, 4,002,770 B (0.80x, deterministic ±4 B vs prior tick), PSNR 51.64 dB, zero hangs, dmesg clean. Shipped state confirmed stable. Only user-decision items remain.
 - 2026-12-09 20:15 — **P2c(1) DONE: vendor ME parameter map.** Parsed all codec_reg_write calls from encoder.dis (register-sim over avc_prot_init/start_cmd/ie_me_parameter/convert_request), cross-checked vs vendor source + our port (avc_prot_init byte-identical). Answer: our port hardcodes exactly the vendor defaults — weights 0x520/0x655/0x560 (convert_request, disasm-verified), ADV_MV 0xC2403000/0x8080E0, ME merge/sad-enough/range globals, V3 skip block; GXL gating confirmed (GXTVBB< GXL < TXL: V3 active, V5 not, me_f_skip_*/mv_weight zeroed). Key discovery: me_* module params (0664) already exist in our port and are re-read per frame = zero-code live tuning surface (write AFTER insmod — InitEncodeWeight clobbers boot values). No search-range reg exists; single-ref; sub-pel ucode-internal. docs/p2c-me-param-map.md. Board untouched (offline tick). Next: P2c(2) perf_profile param, SAD_ENOUGH sweep first.
+- 2026-12-09 20:50 — **P2c(2) DONE + P2c(3) sweep-1 — 52 fps CEILING BROKEN.** perf_profile (0..3, init-time presets) + 16 live sysfs knobs; the five me_* globals were found dead-coded behind never-defined MORE_MODULE_PARAM (now exposed). Profile-0 neutrality control-proven (git-worktree control ko, sizes within testsrc2 ±17 KB jitter). Sweep-1 (testsrc2 1080p@4M g30 encoder-only): steady fps 44/55/54/**63**, PSNR 32.34/32.30/32.66/**36.17**, size 2.03→1.70 MB — P3 beats the 60 fps stretch target on hard content AND raises PSNR (V3 force-skip is a free win on noisy content). One non-deterministic insmod hang (routine reload loop, watchdog recovered ~60 s, not profile-related). Harness: sudo inside $() silently fails on board; testsrc2 jitter ±17 KB. ko 429fbbad deployed, board reset to P0, /tmp clean. Next: sweep-2 on testsrc + 300f, best-2 → 9000f soak gate, S-matrix on winner.

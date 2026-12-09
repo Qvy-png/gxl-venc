@@ -669,6 +669,62 @@ static void hcodec_prog_qtbl(struct encode_wq_s *wq)
 		wq->quant_tbl_me[7]);
 }
 
+/* ------------------------------------------------------------------ */
+/* P2c(2): runtime ME-effort tuning surface (docs/p2c-me-param-map.md) */
+/* perf_profile 0 = exact vendor defaults; higher = faster, lossier.   */
+/* Presets apply at module init (after InitEncodeWeight); every global */
+/* below is also live via sysfs (0664) and re-read by avc_prot_init    */
+/* per frame, so fine-tuning needs no reload.                          */
+/* ------------------------------------------------------------------ */
+static unsigned int perf_profile;
+
+static u32 adv_mv_ctl0 =
+	(ADV_MV_LARGE_16x8 << 31) | (ADV_MV_LARGE_8x16 << 30) |
+	(ADV_MV_8x8_WEIGHT << 16) | (ADV_MV_4x4x4_WEIGHT << 0);
+static u32 adv_mv_ctl1 =
+	(ADV_MV_16x16_WEIGHT << 16) | (ADV_MV_LARGE_16x16 << 15) |
+	(ADV_MV_16_8_WEIGHT << 0);
+static u32 me_skip_line =
+	(8 << 24) | /* step_3_skip_line */
+	(8 << 18) | /* step_2_skip_line */
+	(2 << 12) | /* step_1_skip_line */
+	(0 << 6)  | /* step_0_skip_line */
+	(0 << 0);
+
+static u32 me_weight_offset  = ME_WEIGHT_OFFSET;
+static u32 i4_weight_offset  = I4MB_WEIGHT_OFFSET;
+static u32 i16_weight_offset = I16MB_WEIGHT_OFFSET;
+
+static u32 v3_skip_sad_0 = V3_FORCE_SKIP_SAD_0;
+static u32 v3_skip_sad_1 = V3_FORCE_SKIP_SAD_1;
+static u32 v3_skip_sad_2 = V3_FORCE_SKIP_SAD_2;
+static u32 v3_l1_skip_max_sad = V3_LEVEL_1_SKIP_MAX_SAD;
+
+static void apply_perf_profile(void)
+{
+	if (perf_profile >= 1) {
+		/* earlier ME break-out + wider MV merging */
+		me_sad_enough_01 = (0x8 << 12) | 0x0;
+		/* me_sad_enough_1: 0x4 -> 0x8 */
+		me_sad_enough_23 = (0x40 << 12) | 0x22;
+		/* adv_mv_8x8_enough 0x20 -> 0x40, me_sad_enough_2 0x11 -> 0x22 */
+		me_mv_merge_ctl = (me_mv_merge_ctl & ~0xfffU) | 0x100;
+		/* me_merge_min_sad 0x80 -> 0x100 */
+	}
+	if (perf_profile >= 2) {
+		/* drop sub-partition refinement searches */
+		adv_mv_ctl0 &= ~0xc0000000U; /* large_16x8, large_8x16 off */
+		adv_mv_ctl1 &= ~0x00008000U; /* large_16x16 off */
+	}
+	if (perf_profile >= 3) {
+		/* aggressive V3 hardware force-skip */
+		v3_skip_sad_0 = 0x40;
+		v3_skip_sad_1 = 0x180;
+		v3_skip_sad_2 = 0x400;
+		v3_l1_skip_max_sad = 0x18;
+	}
+}
+
 static void InitEncodeWeight(void)
 {
 	me_mv_merge_ctl =
@@ -748,6 +804,8 @@ static void InitEncodeWeight(void)
 		/* me_sad_enough_2 */
 		(0 << 12) | /* me_sad_enough_3 */
 		(0 << 0); /* me_sad_enough_2 */
+
+	apply_perf_profile();
 }
 
 /*output stream buffer setting*/
@@ -1962,15 +2020,15 @@ static void avc_prot_init(struct encode_wq_s *wq,
 		wq->i16_weight = request->i16_weight;
 	} else {
 		WRITE_HREG(HCODEC_IE_WEIGHT,
-			(I16MB_WEIGHT_OFFSET << 16) |
-			(I4MB_WEIGHT_OFFSET << 0));
+			(i16_weight_offset << 16) |
+			(i4_weight_offset << 0));
 		WRITE_HREG(HCODEC_ME_WEIGHT,
-			(ME_WEIGHT_OFFSET << 0));
+			(me_weight_offset << 0));
 		WRITE_HREG(HCODEC_SAD_CONTROL_0,
 			/* ie_sad_offset_I16 */
-			(I16MB_WEIGHT_OFFSET << 16) |
+			(i16_weight_offset << 16) |
 			/* ie_sad_offset_I4 */
-			(I4MB_WEIGHT_OFFSET << 0));
+			(i4_weight_offset << 0));
 		WRITE_HREG(HCODEC_SAD_CONTROL_1,
 			/* ie_sad_shift_I16 */
 			(IE_SAD_SHIFT_I16 << 24) |
@@ -1979,20 +2037,11 @@ static void avc_prot_init(struct encode_wq_s *wq,
 			/* me_sad_shift_INTER */
 			(ME_SAD_SHIFT_INTER << 16) |
 			/* me_sad_offset_INTER */
-			(ME_WEIGHT_OFFSET << 0));
+			(me_weight_offset << 0));
 	}
 
-	WRITE_HREG(HCODEC_ADV_MV_CTL0,
-		(ADV_MV_LARGE_16x8 << 31) |
-		(ADV_MV_LARGE_8x16 << 30) |
-		(ADV_MV_8x8_WEIGHT << 16) |   /* adv_mv_8x8_weight */
-		/* adv_mv_4x4x4_weight should be set bigger */
-		(ADV_MV_4x4x4_WEIGHT << 0));
-	WRITE_HREG(HCODEC_ADV_MV_CTL1,
-		/* adv_mv_16x16_weight */
-		(ADV_MV_16x16_WEIGHT << 16) |
-		(ADV_MV_LARGE_16x16 << 15) |
-		(ADV_MV_16_8_WEIGHT << 0));  /* adv_mv_16_8_weight */
+	WRITE_HREG(HCODEC_ADV_MV_CTL0, adv_mv_ctl0);
+	WRITE_HREG(HCODEC_ADV_MV_CTL1, adv_mv_ctl1);
 
 	hcodec_prog_qtbl(wq);
 	if (IDR) {
@@ -2475,12 +2524,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 		(0 << 1) | /* ie_enable */
 		(0 << 0)); /* ie soft reset */
 
-	WRITE_HREG(HCODEC_ME_SKIP_LINE,
-		(8 << 24) | /* step_3_skip_line */
-		(8 << 18) | /* step_2_skip_line */
-		(2 << 12) | /* step_1_skip_line */
-		(0 << 6) | /* step_0_skip_line */
-		(0 << 0));
+	WRITE_HREG(HCODEC_ME_SKIP_LINE, me_skip_line);
 
 	WRITE_HREG(HCODEC_ME_MV_MERGE_CTL, me_mv_merge_ctl);
 	WRITE_HREG(HCODEC_ME_STEP0_CLOSE_MV, me_step0_close_mv);
@@ -2535,16 +2579,16 @@ static void avc_prot_init(struct encode_wq_s *wq,
 			(0 << 30) | /* v3_step_1_weight_enable */
 			(1 << 28) | /* v3_mv_sad_weight_enable */
 			(1 << 27) | /* v3_ipred_type_enable */
-			(V3_FORCE_SKIP_SAD_1 << 12) |
-			(V3_FORCE_SKIP_SAD_0 << 0));
+			(v3_skip_sad_1 << 12) |
+			(v3_skip_sad_0 << 0));
 		WRITE_HREG(HCODEC_V3_SKIP_WEIGHT,
 			(V3_SKIP_WEIGHT_1 << 16) |
 			(V3_SKIP_WEIGHT_0 << 0));
 		WRITE_HREG(HCODEC_V3_L1_SKIP_MAX_SAD,
 			(V3_LEVEL_1_F_SKIP_MAX_SAD << 16) |
-			(V3_LEVEL_1_SKIP_MAX_SAD << 0));
+			(v3_l1_skip_max_sad << 0));
 		WRITE_HREG(HCODEC_V3_L2_SKIP_WEIGHT,
-			(V3_FORCE_SKIP_SAD_2 << 16) |
+			(v3_skip_sad_2 << 16) |
 			(V3_SKIP_WEIGHT_2 << 0));
 		if (request != NULL) {
 			unsigned int off1, off2;
@@ -3067,9 +3111,9 @@ static s32 convert_request(struct encode_wq_s *wq, u32 *cmd_info)
 		return -1;
 
 	memset(&wq->request, 0, sizeof(struct encode_request_s));
-	wq->request.me_weight = ME_WEIGHT_OFFSET;
-	wq->request.i4_weight = I4MB_WEIGHT_OFFSET;
-	wq->request.i16_weight = I16MB_WEIGHT_OFFSET;
+	wq->request.me_weight = me_weight_offset;
+	wq->request.i4_weight = i4_weight_offset;
+	wq->request.i16_weight = i16_weight_offset;
 
 	if (cmd == ENCODER_SEQUENCE) {
 		wq->request.cmd = cmd;
@@ -5190,6 +5234,59 @@ module_param(svc_enable, uint, 0664);
 MODULE_PARM_DESC(svc_enable, "\n svc enable\n");
 module_param(svc_ref_conf, uint, 0664);
 MODULE_PARM_DESC(svc_ref_conf, "\n svc reference duration config\n");
+#endif
+
+/* P2c(2): perf-profile tuning surface — live per-frame (avc_prot_init
+ * re-reads these globals); perf_profile presets themselves apply at
+ * module init only, switch profiles by reloading the module.
+ */
+module_param(perf_profile, uint, 0664);
+MODULE_PARM_DESC(perf_profile, "\n ME effort profile: 0=vendor defaults, 1=fast, 2=faster, 3=fastest (applied at load)\n");
+
+module_param(adv_mv_ctl0, uint, 0664);
+MODULE_PARM_DESC(adv_mv_ctl0, "\n raw HCODEC_ADV_MV_CTL0 value\n");
+
+module_param(adv_mv_ctl1, uint, 0664);
+MODULE_PARM_DESC(adv_mv_ctl1, "\n raw HCODEC_ADV_MV_CTL1 value\n");
+
+module_param(me_skip_line, uint, 0664);
+MODULE_PARM_DESC(me_skip_line, "\n raw HCODEC_ME_SKIP_LINE value (ME line decimation)\n");
+
+module_param(me_weight_offset, uint, 0664);
+MODULE_PARM_DESC(me_weight_offset, "\n inter ME SAD weight offset (vendor default 0x520)\n");
+
+module_param(i4_weight_offset, uint, 0664);
+MODULE_PARM_DESC(i4_weight_offset, "\n intra-4x4 weight offset (vendor default 0x655)\n");
+
+module_param(i16_weight_offset, uint, 0664);
+MODULE_PARM_DESC(i16_weight_offset, "\n intra-16x16 weight offset (vendor default 0x560)\n");
+
+module_param(v3_skip_sad_0, uint, 0664);
+MODULE_PARM_DESC(v3_skip_sad_0, "\n V3_FORCE_SKIP_SAD_0 (default 0x10)\n");
+
+module_param(v3_skip_sad_1, uint, 0664);
+MODULE_PARM_DESC(v3_skip_sad_1, "\n V3_FORCE_SKIP_SAD_1 (default 0x60)\n");
+
+module_param(v3_skip_sad_2, uint, 0664);
+MODULE_PARM_DESC(v3_skip_sad_2, "\n V3_FORCE_SKIP_SAD_2 (default 0x250)\n");
+
+module_param(v3_l1_skip_max_sad, uint, 0664);
+MODULE_PARM_DESC(v3_l1_skip_max_sad, "\n V3 level-1 skip max SAD (default 0x6)\n");
+
+/* the five ME early-stop globals, normally behind the dead
+ * MORE_MODULE_PARAM ifdef — exposed here for the P2c(3) sweep.
+ */
+#ifndef MORE_MODULE_PARAM
+module_param(me_mv_merge_ctl, uint, 0664);
+MODULE_PARM_DESC(me_mv_merge_ctl, "\n me_mv_merge_ctl\n");
+module_param(me_step0_close_mv, uint, 0664);
+MODULE_PARM_DESC(me_step0_close_mv, "\n me_step0_close_mv\n");
+module_param(me_sad_range_inc, uint, 0664);
+MODULE_PARM_DESC(me_sad_range_inc, "\n me_sad_range_inc\n");
+module_param(me_sad_enough_01, uint, 0664);
+MODULE_PARM_DESC(me_sad_enough_01, "\n me_sad_enough_01\n");
+module_param(me_sad_enough_23, uint, 0664);
+MODULE_PARM_DESC(me_sad_enough_23, "\n me_sad_enough_23\n");
 #endif
 
 #ifdef MORE_MODULE_PARAM

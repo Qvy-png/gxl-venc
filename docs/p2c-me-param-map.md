@@ -75,8 +75,10 @@ Pitfall: `InitEncodeWeight()` runs inside `encode_wq_init()` (module init,
 after param parse) and **overwrites** the insmod-time values of these params —
 but the params are 0664 and `avc_prot_init` re-reads the globals **every
 frame**, so sysfs writes after load take effect immediately. That is the
-vendor's own live tuning interface and it already exists in our port:
-`/sys/module/amvenc_avc_gxl/parameters/me_*`.
+vendor's own live tuning interface. CORRECTION (found in P2c(2)): in our port
+these `module_param` lines sat behind `#ifdef MORE_MODULE_PARAM` which was
+NEVER defined — the knobs existed as globals but were NOT exposed until the
+P2c(2) commit exposed them (plus the new perf_profile surface).
 
 ### V3 hardware skip-decision block (GXL-relevant; compile-time constants)
 | Reg | Idx | Value |
@@ -127,3 +129,36 @@ the vendor kernel uses unless its userspace library tunes them per stream.
 Recommended shape: one `perf_profile` module param (0 = vendor defaults) that
 overrides the globals/consts at the same points InitEncodeWeight does, so the
 sweep matrix runs over sysfs without rebuilds.
+
+## P2c(2) SHIPPED (2026-12-09 20:45) — perf_profile + live knob surface
+
+Implemented exactly as recommended: `perf_profile` (0..3, applied at init
+inside InitEncodeWeight — switch by reload or by writing the individual knobs),
+plus 16 live 0664 params: adv_mv_ctl0/1, me_skip_line, me/i4/i16 weight
+offsets, v3_skip_sad_0/1/2, v3_l1_skip_max_sad, and the five me_* early-stop
+globals (previously dead-coded behind MORE_MODULE_PARAM).
+
+Presets (cumulative): P1 = SAD early-stop (enough_01 0x4000->0x8000,
+enough_23 0x20011->0x40022, merge min_sad 0x80->0x100); P2 = + sub-partition
+search off (adv_mv_ctl0 0xC2403000->0x02403000, ctl1 bit15 cleared);
+P3 = + aggressive V3 skip (sad_0 0x40, sad_1 0x180, sad_2 0x400, l1_max 0x18).
+
+Profile-0 neutrality control-proven: pre/post ko same-content sizes
+6,134,412 / 6,117,501 / 6,134,433 B (testsrc2 run-to-run jitter ±17 KB).
+
+## P2c(3) sweep-1 (testsrc2 1080p, 4M, g30, encoder-only)
+
+| Profile | steady fps | wall 100f | size 100f | PSNR 100f |
+|---|---|---|---|---|
+| P0 vendor | 44 | 3.815 s (26.2 fps) | 2,026,443 | 32.34 dB |
+| P1 | 55 | 3.503 s (28.5) | 1,980,902 | 32.30 |
+| P2 | 54 | 2.812 s (35.6) | 1,839,935 | 32.66 |
+| P3 | **63** | 2.623 s (38.1) | 1,701,895 | **36.17** |
+
+P3 beats the P2c stretch target (60 fps) in steady state on the HARD content
+with PSNR +3.8 dB and 16 % smaller output — the aggressive V3 skip converts
+noisy MBs into skips (cheaper AND smoother at fixed budget). No hangs across
+all profile runs; one unrelated non-deterministic insmod hang (watchdog
+recovered, see ROADMAP worklog). Open for sweep-2: testsrc (simple) content
+matrix, 300f bench, best-2 -> 9000f soak gate (note: PSNR>=40 gate must be
+checked on testsrc, where P0 sits ~51-65 dB).
