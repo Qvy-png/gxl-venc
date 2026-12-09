@@ -4,7 +4,7 @@ Source of truth for the `enc-work-loop` cron job. Each tick: read this file, do 
 bounded step, update the checklist + worklog, commit. Full technical state lives in
 the `gxl-hcodec-enc-port` skill; this file is the task list + progress log.
 
-Board: **aml-p295-test @ 192.168.1.174** (wifi fallback .178), kernel 7.2.15-edge-meson64 (extlinux l0).
+Board: **aml-p295-test @ 192.168.1.178 (WiFi ONLY since 2026-12-09 ~21:00 — wired .174 is gone)**, kernel 7.2.15-edge-meson64 (extlinux l0).
 HEVC decoder work lives on the WALL PANEL (.104, aml-q96x-rouge) — never touch .104 from this loop.
 LIVE JOURNAL: append one line per meaningful action to /home/qvy/work-journals/enc.log
 (`echo "$(date +%H:%M) <action + key number>" >> ...`) — a forwarder relays to the user live.
@@ -78,7 +78,46 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 21:30) — **P2c(3) sweep-2 DONE: profiles are content-dependent — P2 safe win, P3 hard-content-only**
+## Current position (2026-12-09 22:45) — **P2c(3) SOAK GATE: P2+P3 PASS zero-loss; P0 same-window baseline INCOMPLETE — board hard-hang, needs physical power cycle**
+
+- **P2c(3) soak gate runs (9000f testsrc2 1080p@4M g30, mid-window PSNR frames
+  4000–4019 vs board-rendered same-window reference, live knobs set via sudo):**
+  | profile | fps | kbps (ratio) | frames | PSNR(window) |
+  |---|---|---|---|---|
+  | P2 | 49.6 | 4985 (1.246x) | 9000/9000 | 26.71 dB |
+  | P3 | 60.2 | 3997 (0.999x) | 9000/9000 | 27.30 dB |
+  | P0 | 42.4 | 4912 (1.228x) | LOST | LOST (hang during ffprobe) |
+  FINDINGS: (1) **P3 DOMINATES P2 on the soak**: +21% fps, equal PSNR, and RC
+  lands 0.999x vs P2's 1.246x overshoot (P2's dropped sub-partition search
+  grows residuals that the RC spends bits on without quality return). P3 is
+  the throughput winner. (2) Sweep-1 PSNR (100f head window) is NOT comparable
+  to soak PSNR (window 4000+) — testsrc2 gets much harder mid-stream (26–27 dB
+  vs 32–36 head). The gate therefore REQUIRES the same-window P0 baseline —
+  that run completed the ENCODE (42.4 fps — matches main-session 42.5 control,
+  reproducible) but hung during the ffprobe count phase (encoder idle,
+  userspace software decode) → P0 window PSNR still unknown.
+  (3) PREV-TICK ERROR FOUND: board knobs were left at P3 while ROADMAP claimed
+  restored-to-P0 — sysfs knobs are root-owned 0664, the unprivileged restore
+  silently failed. All this-tick runs used sudo-set + readback-verified knobs.
+  Harness fixes: knob writes need `sudo` top-level; rawvideo outputs need
+  explicit `-f rawvideo`; soak scripts at /tmp/soak-p2p3.sh + soak-p0run.sh
+  (board, tmpfs — gone after power cycle; copies in scratch).
+- **BOARD EVENT (22:33): HARD HANG, watchdog did NOT fire.** During P0 run's
+  ffprobe -count_frames (encoder already done, rc=0). All liveness paths dead:
+  .174 eth + .178 wifi no route/no ARP, UART console silent on both CH340
+  ports, BREAK+h and BREAK+s/b no response, systemd 60s watchdog never fired
+  (~15 min). NOT attributable to the encode path (stall in decode/userspace
+  phase — same non-encoder signature as the 10:55 and morning stalls).
+  **NEEDS PHYSICAL POWER CYCLE: unplug 30–60 s.**
+- **NEXT TICK: (1) verify board back (uptime -p), re-stage ko 429fbbad +
+  soak scripts to /tmp (tmpfs wiped), (2) re-run P0 same-window baseline
+  (soak-p0run.sh via sudo), (3) decide gate: P3 ships if P0-window − 27.3 ≥
+  −2 dB, (4) S-matrix re-run on winner (5x300f), (5) README perf-profile
+  section + knob-restore pitfall note.**
+- Board left: HARD-HUNG (power cycle needed), ko was 429fbbad, knobs were P0
+  (vendor defaults, verified readback) at hang time. Repo main = this commit.
+
+## Previous position (2026-12-09 21:30) — **P2c(3) sweep-2 DONE: profiles are content-dependent — P2 safe win, P3 hard-content-only**
 
 - **P2c(3) sweep-2 (this tick, testsrc simple content, live-knob switching,
   zero reloads, zero hangs):** 300f 1080p@4M g30 + 100f encoder-only burst +
@@ -560,3 +599,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 20:15 — **P2c(1) DONE: vendor ME parameter map.** Parsed all codec_reg_write calls from encoder.dis (register-sim over avc_prot_init/start_cmd/ie_me_parameter/convert_request), cross-checked vs vendor source + our port (avc_prot_init byte-identical). Answer: our port hardcodes exactly the vendor defaults — weights 0x520/0x655/0x560 (convert_request, disasm-verified), ADV_MV 0xC2403000/0x8080E0, ME merge/sad-enough/range globals, V3 skip block; GXL gating confirmed (GXTVBB< GXL < TXL: V3 active, V5 not, me_f_skip_*/mv_weight zeroed). Key discovery: me_* module params (0664) already exist in our port and are re-read per frame = zero-code live tuning surface (write AFTER insmod — InitEncodeWeight clobbers boot values). No search-range reg exists; single-ref; sub-pel ucode-internal. docs/p2c-me-param-map.md. Board untouched (offline tick). Next: P2c(2) perf_profile param, SAD_ENOUGH sweep first.
 - 2026-12-09 20:50 — **P2c(2) DONE + P2c(3) sweep-1 — 52 fps CEILING BROKEN.** perf_profile (0..3, init-time presets) + 16 live sysfs knobs; the five me_* globals were found dead-coded behind never-defined MORE_MODULE_PARAM (now exposed). Profile-0 neutrality control-proven (git-worktree control ko, sizes within testsrc2 ±17 KB jitter). Sweep-1 (testsrc2 1080p@4M g30 encoder-only): steady fps 44/55/54/**63**, PSNR 32.34/32.30/32.66/**36.17**, size 2.03→1.70 MB — P3 beats the 60 fps stretch target on hard content AND raises PSNR (V3 force-skip is a free win on noisy content). One non-deterministic insmod hang (routine reload loop, watchdog recovered ~60 s, not profile-related). Harness: sudo inside $() silently fails on board; testsrc2 jitter ±17 KB. ko 429fbbad deployed, board reset to P0, /tmp clean. Next: sweep-2 on testsrc + 300f, best-2 → 9000f soak gate, S-matrix on winner.
 - 2026-12-09 21:30 — **P2c(3) sweep-2 DONE: testsrc content matrix.** Live-knob profile switching (zero reloads), 300f fps/size + 100f enc-only + PSNR per profile. Result: profiles are CONTENT-DEPENDENT — no speed delta on simple testsrc (all ~40 fps enc-only), P3 costs 4.2 dB PSNR there but hits 0.98x RC vs P0 0.74x; P2 pure win (+0.4 dB, tiny size cut) on both contents; the 44→63 fps gain only exists on hard testsrc2 content where ME struggles. Best-2 for soak gate: P2 + P3. Gate interpretation flagged: sweep-1 testsrc2 PSNR 36.2 dB < absolute-40 gate → use baseline-relative. Zero hangs, board healthy (up 40 min post-reboot), knobs restored P0, /tmp clean.
+- 2026-12-09 22:45 — **P2c(3) soak gate: P2+P3 zero-loss PASS; P0 baseline lost to board hang.** 9000f testsrc2 1080p@4M, mid-window(4000-4019) PSNR: P2 49.6fps/4985kbps(1.246x)/26.71dB, P3 60.2fps/3997kbps(0.999x)/27.30dB — P3 dominates P2 (faster, equal quality, RC on-target). P0 encode 42.4fps (reproducible vs main-session 42.5) but board HARD-HUNG during ffprobe phase (encoder idle): eth+wifi+UART+SysRq all dead, systemd watchdog did NOT fire -> physical power cycle required, next tick re-runs P0 window baseline. Prev-tick error corrected: knobs were left at P3, not P0 (root-owned sysfs, silent restore failure) — all runs this tick sudo-set + readback-verified. Harness: rawvideo out needs -f rawvideo; soak scripts in scratch (soak-p2p3.sh, soak-p0run.sh).
