@@ -37,9 +37,14 @@ struct venc_fmt {
 };
 
 static const struct venc_fmt venc_formats[] = {
-	{ V4L2_PIX_FMT_NV12M, 2, FMT_NV12 },
+	/*
+	 * Only contiguous layouts are exposed: the encoder reads Y and the
+	 * interleaved UV as one linear region (uv = y + bpl * height), and
+	 * the M variants invite clients to split planes with a padded
+	 * plane0 — GStreamer's v4l2 buffer-pool copy then writes the UV
+	 * plane inside plane0 and overruns it (SIGSEGV at 1080p).
+	 */
 	{ V4L2_PIX_FMT_NV12, 1, FMT_NV12 },
-	{ V4L2_PIX_FMT_NV21M, 2, FMT_NV21 },
 	{ V4L2_PIX_FMT_NV21, 1, FMT_NV21 },
 };
 
