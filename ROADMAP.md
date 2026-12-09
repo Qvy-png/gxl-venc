@@ -78,7 +78,18 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 23:59) — **P2c COMPLETE: soak gate PASSED, P3 ships, S-matrix re-run clean, README final — ALL WORK CLOSED**
+## Current position (2026-12-10 00:20) — **POST-POWER-DISCHARGE VERIFICATION PASS — shipped state confirmed after the 22:52 hang + physical cycle; ALL WORK STILL CLOSED**
+
+- Board back (user power cycle ~23:19; up 57 min at tick start). Verified shipped
+  state: ko 429fbbad md5-match loaded (staged by 23:59 tick), perf_profile=0, all
+  16 live knobs read back at vendor defaults (adv_mv_ctl0=0xC2403000 etc.).
+- Health smoke 300f 1080p@4M testsrc: **300/300 frames, 4,004,945 B (0.80x RC),
+  wall 14.6 s incl lavfi render, zero hangs** — size matches the 19:00 run
+  (4,004,949 B, ±4 B) = deterministic. dmesg = pre-existing boot noise only.
+- /tmp cleaned (v.mp4 removed). NO QUEUED STEPS — remaining items are
+  user-decision follow-ups (upstream posting; 6.18 validation).
+
+## Previous position (2026-12-09 23:59) — **P2c COMPLETE: soak gate PASSED, P3 ships, S-matrix re-run clean, README final — ALL WORK CLOSED**
 
 - Board recovered (user power cycle, up 20 min at tick start). Re-staged ko
   429fbbad + soak scripts, insmod clean.
@@ -647,3 +658,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 21:30 — **P2c(3) sweep-2 DONE: testsrc content matrix.** Live-knob profile switching (zero reloads), 300f fps/size + 100f enc-only + PSNR per profile. Result: profiles are CONTENT-DEPENDENT — no speed delta on simple testsrc (all ~40 fps enc-only), P3 costs 4.2 dB PSNR there but hits 0.98x RC vs P0 0.74x; P2 pure win (+0.4 dB, tiny size cut) on both contents; the 44→63 fps gain only exists on hard testsrc2 content where ME struggles. Best-2 for soak gate: P2 + P3. Gate interpretation flagged: sweep-1 testsrc2 PSNR 36.2 dB < absolute-40 gate → use baseline-relative. Zero hangs, board healthy (up 40 min post-reboot), knobs restored P0, /tmp clean.
 - 2026-12-09 22:45 — **P2c(3) soak gate: P2+P3 zero-loss PASS; P0 baseline lost to board hang.** 9000f testsrc2 1080p@4M, mid-window(4000-4019) PSNR: P2 49.6fps/4985kbps(1.246x)/26.71dB, P3 60.2fps/3997kbps(0.999x)/27.30dB — P3 dominates P2 (faster, equal quality, RC on-target). P0 encode 42.4fps (reproducible vs main-session 42.5) but board HARD-HUNG during ffprobe phase (encoder idle): eth+wifi+UART+SysRq all dead, systemd watchdog did NOT fire -> physical power cycle required, next tick re-runs P0 window baseline. Prev-tick error corrected: knobs were left at P3, not P0 (root-owned sysfs, silent restore failure) — all runs this tick sudo-set + readback-verified. Harness: rawvideo out needs -f rawvideo; soak scripts in scratch (soak-p2p3.sh, soak-p0run.sh).
 - 2026-12-09 23:20 — **BOARD STILL DEAD — offline prep tick.** Full liveness re-check: .178/.174 no ARP, both UART ports silent (no boot traffic, no echo) — the 22:52 hard hang persists, watchdog never fired. RP2040 power-button rig investigated for remote recovery: it is wired to the Helios64 NAS, NOT p295 — unusable here. **User action needed: unplug p295 power 30-60 s.** Offline work completed instead: ko 429fbbad + soak scripts staging verified; README "Performance profiles" section drafted (P0-P3 sweep + soak table, knob-restore pitfall, content-dependence guidance) and stale ~45 fps ceiling limitation rewritten (60.2 fps @ P3 proven). Only P0 same-window soak PSNR cell pending board recovery.
+- 2026-12-10 00:20 — **POST-DISCHARGE VERIFICATION PASS.** Board back after user power cycle (22:52 hang was encoder-free). ko 429fbbad md5-verified loaded, knobs P0 readback. Smoke 300f 1080p@4M: 300/300, 4,004,945 B (0.80x, ±4 B vs 19:00 run = deterministic), wall 14.6 s, zero hangs, dmesg clean. /tmp cleaned. No queued steps — user-decision follow-ups only (upstream posting, 6.18 validation).
