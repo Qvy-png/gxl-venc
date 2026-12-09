@@ -12,10 +12,15 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
 
 ## Completion criteria ("encoder fully supported")
 
-- [ ] **P — Performance**: root-caused per-frame submission stall, fixed. Target: ≥25 fps
-      sustained 1080p (300+ frames, no hang), or a measured, root-caused ceiling documented
-      with evidence. Known: HW wait 20-24 ms/frame (~45 fps capability), proctime 250-740 ms,
-      loopgap 5.5-33 s, overall 3.3-4.5 fps. Suspect: add_request→device_run handoff.
+- [x] **P — Performance**: ROOT-CAUSED + FIXED 2026-12-09. Enabling
+      HHI_MPEG_CLK_CNTL (the SM1 "dos clk" stand-in in amports_switch_gate)
+      stalled EVERY access to the whole 0xc8820000 DOS window at ~650 us
+      (interconnect timeout path — wrong mux for GXL; gate-toggle probe
+      proved it, userspace repro proved HCODEC never needed it).
+      Fix = skip_mpeg_gate (default on). MEASURED after fix:
+      300f 640x480 in 2.455 s = **122 fps** (was 3.3-4.5); 300f 1080p in
+      8.629 s = **34.8 fps sustained**, ffprobe-verified 300 frames,
+      per-frame sc 0ms / hw 19ms, PSNR 47.41 dB unchanged. ≥25 fps @1080p MET.
 - [ ] **RC — Rate control**: actual bitrate within ±25% of `-b:v` at 1M/4M/8M on 10 s clips
       (current: QP-driven CBR, 5.6x overshoot at 1M, 1.17x at 8M).
 - [ ] **S — Stability**: 5 consecutive 1080p encodes, zero hangs/wedges; rmmod/insmod cycle x5
@@ -30,29 +35,30 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 09:20)
+## Current position (2026-12-09 10:35)
 
-- **SUB-STAMP RESULT — IMEM-poll theory REFUTED; root cause = per-access bus stall.**
-  seg-accumulators (perf-instrument branch) measured over 30x 640x480 smoke (board
-  survived, PSNR 47.66 dB avg / Y 48.75, 285 KB, ko md5 2e8a55f4):
-  `n=32 stop_poll=2.6ms stop_pulse=5.7ms reinit=31ms protinit=106ms assit=0.8ms`
-  (averages divided by stop-calls n; prot_init ran 30x → true avg ~113ms).
-  The IMEM DMA busy bit clears in ~2.6 ms — NOT the 170 ms suspected. Instead EVERY
-  HCODEC register access costs ~420-500 us, consistent across all four segments
-  (time ∝ access count). avc_prot_init has zero loops/delays — it is ~250 plain
-  writels, so the cost is in the bus/bridge, not the code.
-- **New prime suspect: HCODEC block clock / bridge wait-states.** Candidates:
-  (a) HDEC_L6 clock (HHI byte 0x1e0) mux/div gives a too-slow block clock;
-  (b) block half-powered (MEM_PD/ISO state) forcing bridge wait states;
-  (c) RISC ucode bus arbitration while halted in MPSR/CPSR=0 state.
-  NEXT TICK: direct latency measurement — tight loop of N WRITE_HREG/READ_HREG with
-  ktime, dumped via trc at rmmod; read back HHI 0x1e0 + 0x174 state while module loaded;
-  then try raising HDEC_L6 parent (fclk_div3 → higher) and re-measure. If clock fix
-  lands, sc collapses to ~ms and 30+ fps @1080p unlocks without touching the
-  need_reset-per-frame design.
-- Fallback fix (if per-access latency is intrinsic): avoid full stop+reinit+prot_init
-  per frame — enc_isr sets need_reset every frame; a light_reset path (amvenc_avc_light_reset
-  exists, used on error path) would cut ~330 accesses/frame to ~20.
+- **P IS DONE — see completion criteria.** The MPEG-gate fix (commit 31639d3,
+  on main + perf-instrument) collapsed all HCODEC/DOS register access to
+  0-1 us and per-frame sc to 0 ms. The old "fallback fix" (light_reset per
+  frame) is now MOOT — protinit costs 35 us, not 104 ms.
+- **NEXT: S — Stability.** 5 consecutive 1080p/300f encodes zero hangs +
+  rmmod/insmod x5. Each run is now only ~9 s, so the whole matrix fits in
+  one tick. Also re-check the HCODEC-wedge recovery story (power-discharge
+  only?) — but do NOT deliberately wedge the block; just note if any run
+  degrades.
+- **THEN: RC — Rate control.** 1080p@4M measured 5.6 Mbps (1.4x overshoot);
+  1M was 5.6x. Wrapper CBR is QP-driven and ignores ffmpeg -b:v at low
+  targets. Investigate avc_prot_init rate-control params (rc_enable,
+  bitrate canvas in vendor encoder.c).
+- Method notes for the fix (for the skill): userspace /dev/mem writes to HHI
+  are SILENTLY DROPPED on this board (secure HHI protection) — kernel regmap
+  writes land; userspace reads are valid for latency tests. Reading the
+  HCODEC window (0xc8824000+) from userspace while the block is isolated
+  wedges one CPU core (watchdog recovers). The 174=20005182 residue on the
+  board from the toggle experiment is enable-bit-clear = harmless.
+- (superseded theories kept for the record: IMEM-poll, HDEC_L6 parent too
+  slow — fclk_div3 666MHz was already the fastest reachable mux value;
+  RISC arbitration — refuted by post-poweron slot being equally slow.)
 - Harness note: PSNR must be computed in YUV domain with correct -pix_fmt nv12 INPUT
   (RGB png compare gave bogus 4.4 dB; proper raw compare gave 47.66). enc-smoke-seg.sh
   in scratch has the fixed recipe. trc ring overflows at 30 frames with per-frame lines
@@ -90,3 +96,11 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   106ms + reinit 31ms dominate, and all segments scale with register-access count
   (~450 us/access). Root cause is HCODEC bus/bridge access latency, not any wait loop.
   Next: direct access-latency probe + HHI clock state readback; try faster HDEC_L6 parent.
+- 2026-12-09 10:35 — **P SOLVED.** 4-slot lat probe + userspace power-on repro + gate
+  toggle bisect → the HHI_MPEG_CLK_CNTL enable in amports_switch_gate stalled the ENTIRE
+  DOS window ~650us/access (wrong mux for GXL; HCODEC never needed it — Phase-0 proof).
+  skip_mpeg_gate fix (compat.c, default on): 640x480 300f in 2.455s = 122fps; 1080p 300f
+  in 8.629s = 34.8fps sustained (ffprobe-verified 300 frames, PSNR 47.41, per-frame
+  sc 0ms hw 19ms). Two watchdog-recovered hangs this tick (userspace reads of isolated
+  HCODEC — my error, lesson recorded). Fix committed 31639d3, merged to main, pushed.
+  Board left clean (module unloaded). Next tick: S stability matrix (5x 1080p + reload x5).
