@@ -71,6 +71,33 @@ Pitfalls that bite:
 * Do **not** run encoder and HEVC decoder tests concurrently on the same board
   — they share the DOS clock/reset domain.
 
+## Performance profiles (`perf_profile`)
+
+The ~19 ms/frame HW wait is ucode motion-estimation work, not a pixel-rate
+limit — so the ceiling is tunable in software (clocks stay fixed at
+HDEC_L6 = fclk_div3 by policy). Select a profile at insmod (`perf_profile=0..3`,
+cumulative presets applied inside `InitEncodeWeight`) or tune the live knobs
+per frame via `/sys/module/amvenc_avc_gxl/parameters/` (`me_*`, SAD/V3-skip
+thresholds — root-owned 0664, write with sudo and **read back to verify**:
+an unprivileged restore silently fails and leaves the board on the last profile).
+
+| profile | knobs added | testsrc2 1080p@4M (hard) | testsrc 1080p@4M (simple) |
+|---|---|---|---|
+| P0 (default) | vendor defaults | 44 fps, 32.3 dB | 39.4 fps, 61.98 dB |
+| P1 | SAD early-stop | 55 fps, 32.3 dB | 40.7 fps, 61.99 dB |
+| P2 | + MV-merge / sub-partition cut | 54 fps, 32.7 dB | 40.8 fps, 62.40 dB |
+| P3 | + aggressive V3 force-skip | **63 fps, 36.2 dB** | 40.6 fps, 57.83 dB |
+
+9000-frame soak gate (testsrc2, mid-window PSNR frames 4000–4019):
+P2 = 49.6 fps / 4985 kbps (1.246x) / 26.71 dB; **P3 = 60.2 fps / 3997 kbps
+(0.999x) / 27.30 dB** — both zero-loss (9000/9000). P3 dominates P2: faster,
+equal quality, RC lands on target. Profiles are **content-dependent**: on
+clean synthetic content every frame is already cheap (no speed delta) and
+P3's force-skip *costs* ~4 dB; the gains only appear when ME actually
+struggles (noisy/complex content). Recommendation: P3 for throughput-bound
+noisy content, P0/P2 for quality-sensitive simple content.
+(P0 same-window soak PSNR pending — board power-cycle outstanding.)
+
 ## Known limitations
 
 * **CAVLC only.** The GXL ucode blob (`gxl_h264_enc.bin`) is CAVLC; the CABAC
@@ -97,9 +124,11 @@ Pitfalls that bite:
 * **6.18 runtime unvalidated** (builds clean; first insmod hard-hung — see
   status note). Pre-existing `-Wmissing-prototypes` vendor gaps on 6.18
   builds: upstream cleanup item.
-* ~45 fps raw-HW ceiling at the fixed HDEC_L6 (fclk_div3) clock — clock raises
-  are off-limits by user policy (stability over speed); the remaining
-  35→45 fps software-pipeline gap is unexploited.
+* ~~45 fps raw-HW ceiling~~ **BROKEN by `perf_profile` (P2c):** the per-frame
+  HW wait is ucode ME work, not pixel rate — P3 sustains **60.2 fps** 1080p
+  (9000f soak, zero-loss) at the fixed HDEC_L6 (fclk_div3) clock. Clock raises
+  remain off-limits by user policy (stability over speed); see Performance
+  profiles above for the quality tradeoff.
 
 ## Layout
 

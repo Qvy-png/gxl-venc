@@ -78,7 +78,32 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 22:45) — **P2c(3) SOAK GATE: P2+P3 PASS zero-loss; P0 same-window baseline INCOMPLETE — board hard-hang, needs physical power cycle**
+## Current position (2026-12-09 23:20) — **BOARD STILL HARD-HUNG (power cycle needed); offline prep DONE (README perf-profile section + staging verified)**
+
+- Board re-checked at tick start: .178 + .174 no ARP/no route, both CH340 UART
+  ports silent (no boot traffic, no CR echo) — still the 22:52 full hang,
+  watchdog never fired. **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+  Checked whether the RP2040 power-button rig could do it remotely: NO — the
+  Pico on /dev/ttyACM0 is wired to the **Helios64 NAS** (PC817 across its
+  power button, helios64-edk2 project); pressing it would kill the NAS.
+- OFFLINE PREP DONE this tick (all board-independent next-tick work):
+  (1) ko 429fbbad verified on fatbird (md5 match) — instant re-stage after boot;
+  (2) soak scripts confirmed in scratch + committed (scripts/soak-p0run.sh,
+  soak-p2p3.sh);
+  (3) **README "Performance profiles" section DRAFTED** — full P0–P3 sweep +
+  soak-gate table, knob-restore pitfall (root-owned 0664, readback-verify),
+  content-dependence guidance (P3 for hard/noisy content, P0/P2 for simple);
+  stale "~45 fps HW ceiling" limitation rewritten (ceiling broken: 60.2 fps
+  soak @ P3). Only the P0 same-window soak PSNR cell remains pending.
+- **NEXT TICK (after power cycle): (1) verify boot (uptime -p), re-stage ko
+  429fbbad + soak scripts to /tmp (tmpfs wiped), (2) re-run P0 same-window
+  baseline (soak-p0run.sh via sudo), (3) decide gate: P3 ships if P0-window −
+  27.3 ≥ −2 dB, (4) S-matrix re-run on winner (5x300f), (5) finalize README
+  (fill P0 cell) + commit.**
+- Board left: HARD-HUNG (power cycle needed), ko was 429fbbad, knobs were P0
+  (vendor defaults, verified readback) at hang time. Repo main = this commit.
+
+## Previous position (2026-12-09 22:45) — **P2c(3) SOAK GATE: P2+P3 PASS zero-loss; P0 same-window baseline INCOMPLETE — board hard-hang, needs physical power cycle**
 
 - **P2c(3) soak gate runs (9000f testsrc2 1080p@4M g30, mid-window PSNR frames
   4000–4019 vs board-rendered same-window reference, live knobs set via sudo):**
@@ -600,3 +625,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 20:50 — **P2c(2) DONE + P2c(3) sweep-1 — 52 fps CEILING BROKEN.** perf_profile (0..3, init-time presets) + 16 live sysfs knobs; the five me_* globals were found dead-coded behind never-defined MORE_MODULE_PARAM (now exposed). Profile-0 neutrality control-proven (git-worktree control ko, sizes within testsrc2 ±17 KB jitter). Sweep-1 (testsrc2 1080p@4M g30 encoder-only): steady fps 44/55/54/**63**, PSNR 32.34/32.30/32.66/**36.17**, size 2.03→1.70 MB — P3 beats the 60 fps stretch target on hard content AND raises PSNR (V3 force-skip is a free win on noisy content). One non-deterministic insmod hang (routine reload loop, watchdog recovered ~60 s, not profile-related). Harness: sudo inside $() silently fails on board; testsrc2 jitter ±17 KB. ko 429fbbad deployed, board reset to P0, /tmp clean. Next: sweep-2 on testsrc + 300f, best-2 → 9000f soak gate, S-matrix on winner.
 - 2026-12-09 21:30 — **P2c(3) sweep-2 DONE: testsrc content matrix.** Live-knob profile switching (zero reloads), 300f fps/size + 100f enc-only + PSNR per profile. Result: profiles are CONTENT-DEPENDENT — no speed delta on simple testsrc (all ~40 fps enc-only), P3 costs 4.2 dB PSNR there but hits 0.98x RC vs P0 0.74x; P2 pure win (+0.4 dB, tiny size cut) on both contents; the 44→63 fps gain only exists on hard testsrc2 content where ME struggles. Best-2 for soak gate: P2 + P3. Gate interpretation flagged: sweep-1 testsrc2 PSNR 36.2 dB < absolute-40 gate → use baseline-relative. Zero hangs, board healthy (up 40 min post-reboot), knobs restored P0, /tmp clean.
 - 2026-12-09 22:45 — **P2c(3) soak gate: P2+P3 zero-loss PASS; P0 baseline lost to board hang.** 9000f testsrc2 1080p@4M, mid-window(4000-4019) PSNR: P2 49.6fps/4985kbps(1.246x)/26.71dB, P3 60.2fps/3997kbps(0.999x)/27.30dB — P3 dominates P2 (faster, equal quality, RC on-target). P0 encode 42.4fps (reproducible vs main-session 42.5) but board HARD-HUNG during ffprobe phase (encoder idle): eth+wifi+UART+SysRq all dead, systemd watchdog did NOT fire -> physical power cycle required, next tick re-runs P0 window baseline. Prev-tick error corrected: knobs were left at P3, not P0 (root-owned sysfs, silent restore failure) — all runs this tick sudo-set + readback-verified. Harness: rawvideo out needs -f rawvideo; soak scripts in scratch (soak-p2p3.sh, soak-p0run.sh).
+- 2026-12-09 23:20 — **BOARD STILL DEAD — offline prep tick.** Full liveness re-check: .178/.174 no ARP, both UART ports silent (no boot traffic, no echo) — the 22:52 hard hang persists, watchdog never fired. RP2040 power-button rig investigated for remote recovery: it is wired to the Helios64 NAS, NOT p295 — unusable here. **User action needed: unplug p295 power 30-60 s.** Offline work completed instead: ko 429fbbad + soak scripts staging verified; README "Performance profiles" section drafted (P0-P3 sweep + soak table, knob-restore pitfall, content-dependence guidance) and stale ~45 fps ceiling limitation rewritten (60.2 fps @ P3 proven). Only P0 same-window soak PSNR cell pending board recovery.
