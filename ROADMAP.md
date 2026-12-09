@@ -6,6 +6,8 @@ the `gxl-hcodec-enc-port` skill; this file is the task list + progress log.
 
 Board: **aml-p295-test @ 192.168.1.174** (wifi fallback .178), kernel 7.2.15-edge-meson64 (extlinux l0).
 HEVC decoder work lives on the WALL PANEL (.104, aml-q96x-rouge) — never touch .104 from this loop.
+LIVE JOURNAL: append one line per meaningful action to /home/qvy/work-journals/enc.log
+(`echo "$(date +%H:%M) <action + key number>" >> ...`) — a forwarder relays to the user live.
 Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this loop.
 
 ## Completion criteria ("encoder fully supported")
@@ -28,33 +30,33 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 08:40)
+## Current position (2026-12-09 09:20)
 
-- **BISECT RESOLVED — bench healthy, instrumentation was the hang.** Clean 23d5508 ko passed
-  smoke TWICE today (47.4 dB PSNR, board survived); every instrumented build hard-hung during
-  encode, recovered by systemd's 60 s watchdog (no power cycle needed since the morning one).
-- Hang mechanism, in layers (each fix was necessary but not sufficient):
-  1. pr_info inside `spin_lock_irqsave` in avc_poweron → replaced with ktime stamps + print after unlock. STILL HUNG.
-  2. pr_info inside `enc_isr` (hard-IRQ, mailbox_2) → removed. STILL HUNG.
-  3. Process-context printk in the encode hot path ALSO hangs this board (shocking but proven:
-     reduced-instrumentation build hung, clean build passed minutes later). FINAL DESIGN:
-     `trc()` ring buffer (static 8 KB, spinlock-guarded vsnprintf, ZERO console I/O in hot path),
-     dumped once at rmmod via `trc_dump()`. This build PASSES smoke + yields full stage data.
-- **P BREAKTHROUGH (from first ring-buffer trace, 30x 640x480):** per-frame breakdown
-  `sc 178ms | hw 8ms | post ~2ms | tot 188ms` (medians, trace-2026-12-09-smoke.txt).
-  The stall is the `sc` segment = `amvenc_avc_start_cmd()` → `need_reset` path (enc_isr sets
-  need_reset every frame) → `amvenc_stop()` busy-polls `HCODEC_IMEM_DMA_CTRL & 0x8000`
-  (ucode IMEM DMA busy) with timeout `jiffies + HZ` = **1 second**, not 1 jiffy. Bit clears
-  after ~170-200 ms → that IS the per-frame overhead. HW encode itself is only 8 ms @480p
-  (and 20-24 ms @1080p) → fixing sc unlocks ~30+ fps at 1080p.
-- **Next step:** finer trc() stamps inside the need_reset block (amvenc_stop vs avc_prot_init)
-  to confirm the poll loop is the whole 170 ms; then investigate WHY IMEM DMA busy stays set
-  after frame completion (candidate: ucode re-fetch after MPSR/CPSR=0 halt; candidate fix:
-  skip full stop+reinit per frame — use amvenc_avc_light_reset path, or only poll when
-  reload_flag set). Board is healthy & module unloaded; HEVC-safe.
-- Harness fixes this tick: enc-smoke.sh now `rm -rf $OUT` first (stale bitstream caused a
-  false PASS once); kmsg forensics must use `cat /dev/kmsg` (tail -f stdio-buffers to a
-  pipe and loses everything on hang).
+- **SUB-STAMP RESULT — IMEM-poll theory REFUTED; root cause = per-access bus stall.**
+  seg-accumulators (perf-instrument branch) measured over 30x 640x480 smoke (board
+  survived, PSNR 47.66 dB avg / Y 48.75, 285 KB, ko md5 2e8a55f4):
+  `n=32 stop_poll=2.6ms stop_pulse=5.7ms reinit=31ms protinit=106ms assit=0.8ms`
+  (averages divided by stop-calls n; prot_init ran 30x → true avg ~113ms).
+  The IMEM DMA busy bit clears in ~2.6 ms — NOT the 170 ms suspected. Instead EVERY
+  HCODEC register access costs ~420-500 us, consistent across all four segments
+  (time ∝ access count). avc_prot_init has zero loops/delays — it is ~250 plain
+  writels, so the cost is in the bus/bridge, not the code.
+- **New prime suspect: HCODEC block clock / bridge wait-states.** Candidates:
+  (a) HDEC_L6 clock (HHI byte 0x1e0) mux/div gives a too-slow block clock;
+  (b) block half-powered (MEM_PD/ISO state) forcing bridge wait states;
+  (c) RISC ucode bus arbitration while halted in MPSR/CPSR=0 state.
+  NEXT TICK: direct latency measurement — tight loop of N WRITE_HREG/READ_HREG with
+  ktime, dumped via trc at rmmod; read back HHI 0x1e0 + 0x174 state while module loaded;
+  then try raising HDEC_L6 parent (fclk_div3 → higher) and re-measure. If clock fix
+  lands, sc collapses to ~ms and 30+ fps @1080p unlocks without touching the
+  need_reset-per-frame design.
+- Fallback fix (if per-access latency is intrinsic): avoid full stop+reinit+prot_init
+  per frame — enc_isr sets need_reset every frame; a light_reset path (amvenc_avc_light_reset
+  exists, used on error path) would cut ~330 accesses/frame to ~20.
+- Harness note: PSNR must be computed in YUV domain with correct -pix_fmt nv12 INPUT
+  (RGB png compare gave bogus 4.4 dB; proper raw compare gave 47.66). enc-smoke-seg.sh
+  in scratch has the fixed recipe. trc ring overflows at 30 frames with per-frame lines
+  → aggregate-into-statics pattern is the right one for repeated per-frame data.
 
 ## Worklog (append-only, newest last)
 
@@ -80,4 +82,11 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   encode path) → smoke PASS + full trace. FIRST P DATA: sc=178ms median vs hw=8ms — stall is
   in amvenc_avc_start_cmd need_reset path, prime suspect amvenc_stop() IMEM-DMA busy spin
   (timeout jiffies+HZ = 1 s). trace-2026-12-09-smoke.txt committed. Board left clean
-  (module rmmod'd) for HEVC work. Next tick: sub-stamps inside need_reset block, then fix.
+  (module rmmod'd) for HEVC work. Next tick: sub-stamps inside need_reset block, then fix.- 2026-12-09 09:20 — Sub-stamp tick: added seg_* accumulators (amvenc_stop poll/pulse +
+  reinit/protinit/assit in need_reset block, averages dumped at rmmod — per-frame trc lines
+  overflow the 8KB ring). Built via podman ro-mount recipe (rootless, no sudo), deployed
+  md5-verified, smoke PASS (30f 640x480, 285 KB, PSNR 47.66 dB YUV-domain, board survived,
+  module left unloaded). RESULT: IMEM-poll theory REFUTED — poll is only 2.6ms; protinit
+  106ms + reinit 31ms dominate, and all segments scale with register-access count
+  (~450 us/access). Root cause is HCODEC bus/bridge access latency, not any wait loop.
+  Next: direct access-latency probe + HHI clock state readback; try faster HDEC_L6 parent.

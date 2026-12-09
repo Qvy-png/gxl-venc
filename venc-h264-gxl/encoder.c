@@ -155,6 +155,14 @@ static void trc_dump(const char *tag)
 	}
 	pr_info("amvenc_trc: dump end\n");
 }
+/* need_reset sub-segment accumulators (P: sc=178ms breakdown, 2026-12-09).
+ * Per-frame trc() lines would overflow the 8KB ring over a 30-frame smoke,
+ * so sub-segments are summed here and the averages dumped once at rmmod
+ * (console printk is safe in rmmod context — trc_dump does the same). */
+static u64 seg_stop_poll_us, seg_stop_pulse_us, seg_reinit_us;
+static u64 seg_prot_us, seg_assit_us;
+static unsigned long seg_cnt;
+
 static u32 no_timeout;
 static int nr_mode = -1;
 static u32 qp_table_debug;
@@ -2827,6 +2835,7 @@ void amvenc_start(void)
 void amvenc_stop(void)
 {
 	ulong timeout = jiffies + HZ;
+	ktime_t t_poll0 = ktime_get(), t_poll1, t_end;
 
 	WRITE_HREG(HCODEC_MPSR, 0);
 	WRITE_HREG(HCODEC_CPSR, 0);
@@ -2835,6 +2844,7 @@ void amvenc_stop(void)
 		if (time_after(jiffies, timeout))
 			break;
 	}
+	t_poll1 = ktime_get();
 
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2 &&
 			use_reset_control) {
@@ -2858,6 +2868,10 @@ void amvenc_stop(void)
 		READ_VREG(DOS_SW_RESET1);
 	}
 
+	t_end = ktime_get();
+	seg_stop_poll_us += ktime_us_delta(t_poll1, t_poll0);
+	seg_stop_pulse_us += ktime_us_delta(t_end, t_poll1);
+	seg_cnt++;
 }
 
 static void __iomem *mc_addr;
@@ -3505,7 +3519,10 @@ void amvenc_avc_start_cmd(struct encode_wq_s *wq,
 	ie_me_mode = (0 & ME_PIXEL_MODE_MASK) << ME_PIXEL_MODE_SHIFT;
 
 	if (encode_manager.need_reset) {
+		ktime_t tb, tc, td, te;
+
 		amvenc_stop();
+		tb = ktime_get();
 		reload_flag = 1;
 		encode_manager.need_reset = false;
 		encode_manager.encode_hw_status = ENCODER_IDLE;
@@ -3514,12 +3531,18 @@ void amvenc_avc_start_cmd(struct encode_wq_s *wq,
 		avc_init_encoder(wq, (request->cmd == ENCODER_IDR) ? true : false);
 		avc_init_input_buffer(wq);
 		avc_init_output_buffer(wq);
+		tc = ktime_get();
 
 		avc_prot_init(
 			wq, request, request->quant,
 			(request->cmd == ENCODER_IDR) ? true : false);
+		td = ktime_get();
 
 		avc_init_assit_buffer(wq);
+		te = ktime_get();
+		seg_reinit_us += ktime_us_delta(tc, tb);
+		seg_prot_us += ktime_us_delta(td, tc);
+		seg_assit_us += ktime_us_delta(te, td);
 
 		enc_pr(LOG_INFO,
 			"begin to new frame, request->cmd: %d, ucode mode: %d, wq:%p\n",
@@ -5312,6 +5335,13 @@ static void __exit amvenc_avc_driver_remove_module(void)
 
 	platform_driver_unregister(&amvenc_avc_driver);
 	venc_hw_exit();
+	pr_info("amvenc_seg: n=%lu stop_poll_avg=%lluus stop_pulse_avg=%lluus reinit_avg=%lluus protinit_avg=%lluus assit_avg=%lluus\n",
+		seg_cnt,
+		seg_cnt ? seg_stop_poll_us / seg_cnt : 0ULL,
+		seg_cnt ? seg_stop_pulse_us / seg_cnt : 0ULL,
+		seg_cnt ? seg_reinit_us / seg_cnt : 0ULL,
+		seg_cnt ? seg_prot_us / seg_cnt : 0ULL,
+		seg_cnt ? seg_assit_us / seg_cnt : 0ULL);
 	trc_dump("rmmod");
 }
 
