@@ -316,3 +316,15 @@ style ko then passed x2 + FULL S-matrix re-run 5x300f 1080p: 300/300 every run, 
 zero hangs -> verdict: one-off bench flake (board had encoder-free stall at 10:55, same signature). Committed, pushed. 
 Next tick: R (README) + 30-min soak on style ko.
 - 2026-12-09 15:55 — **R DONE + 30-MIN SOAK PASSED → PROJECT COMPLETE.** Style ko rebuilt bit-identical (5e6105a0), deployed, 8x240s 1080p@4M soak (module stays loaded): 39m49s, 57,600 frames, zero hangs, uptime monotonic, seg sizes 97.55MB +-0.02%, 24.1-24.3 fps wall incl render, ~2618 kbps. ffprobe 7200/7200 on kept seg4. PSNR sampling head/mid/tail all 1:1 aligned: 51-57 / 65.1 avg / 65 dB (gate >=47). One false alarm chased: phantom -3-frame "pipeline delay" was rawvideo slice extraction dropping frames (needs -fps_mode passthrough + setpts) — encoder stream is perfectly 1:1. New finding: long-run RC undershoots to 0.655x (vs 0.807x on 10s matrix) — logged as follow-up. README rewritten (0dda4c4). Board left clean (rmmod + /tmp wiped). Follow-ups for user: upstream posting, 6.18 validation, RC long-run refinement, GStreamer smoke.
+
+- 2026-12-09 16:25 — MAIN-SESSION FULL BENCHMARK (manual run, loop paused):
+  ladder 480p 126fps / 720p 89fps / 1080p 37.9fps; RC matrix: 8M 7979kbps (99.7%),
+  12M 12012 (100%), 4M 4836 (1.21x), 1M 4846 (4.8x OVERSHOOT on testsrc2 complex
+  content — QP-floor bound; loop's own 1M pass used simpler testsrc content).
+  All-intra 1080p 29.7fps. SOAK: 9000/9000 frames in 211.9s = 42.5 fps sustained,
+  temp 55->61C plateau, zero loss. BEYOND SPEC: 1440p 23.4fps and 4K 21.3fps both
+  encode without hang (4K output undersized 6.3M vs 16M requested — pixel-validity
+  of >1080p UNVERIFIED, needs decode-back+PSNR pass before claiming). Harness notes:
+  no /usr/bin/time on board (use date+%s.%N + ffmpeg -benchmark); psnr parse failed
+  (empty) — rerun with corrected grep. Paper spec: S905W datasheet claims H.264
+  encode up to 1080p60 + JPEG encode (JPEG path NOT in our port).
