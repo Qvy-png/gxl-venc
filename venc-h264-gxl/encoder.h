@@ -28,6 +28,7 @@
 #include <linux/spinlock.h>
 #include <linux/wait.h>
 #include <linux/slab.h>
+#include <linux/ktime.h>
 
 #ifdef CONFIG_AMLOGIC_MEDIA_GE2D
 #include <linux/amlogic/media/ge2d/ge2d.h>
@@ -234,6 +235,7 @@ struct encode_request_s {
 struct encode_queue_item_s {
 	struct list_head list;
 	struct encode_request_s request;
+	ktime_t enq_kt;		/* trace: when the request was queued */
 };
 
 struct Buff_s {

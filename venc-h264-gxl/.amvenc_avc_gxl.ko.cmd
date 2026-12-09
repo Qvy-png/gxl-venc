@@ -1,1 +1,0 @@
-savedcmd_amvenc_avc_gxl.ko := aarch64-linux-gnu-ld -r -EL  -maarch64elf -z noexecstack --no-warn-rwx-segments --build-id=sha1  -T /kw/scripts/module.lds -o amvenc_avc_gxl.ko amvenc_avc_gxl.o amvenc_avc_gxl.mod.o .module-common.o

@@ -3,6 +3,7 @@ deploy_key
 *.pem
 
 # build artifacts
+*.cmd
 *.o
 *.ko
 *.mod
