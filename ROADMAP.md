@@ -76,30 +76,25 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 16:40) — P/RC/S/C/R green; **>1080p claim REFUTED, S_FMT reject fix queued**
+## Current position (2026-12-09 16:55) — P/RC/S/C/R green; **S_FMT oversize-reject fix DONE — all queued work closed**
 
-- **NEW (this tick): the main-session ">1080p encodes without hang" probe is
-  NOT pixel-valid.** Verified by decode-back: both fb_1440p.mp4 and fb_4k.mp4
-  are coded **1920x1088** (silent driver clamp), frame counts 1:1 (120/120,
-  60/60), but content is sheared garbage (PSNR 10.3 dB vs the faithful
-  reference = testsrc2 scaled to the negotiated size; visually confirmed —
-  diagonal fold artifacts). Mechanism: `venc_try_fmt_out` clamps to MAX_W/MAX_H
-  and S_FMT returns the clamped format, but ffmpeg's h264_v4l2m2m keeps avctx
-  at the requested size and feeds oversized buffers; driver encodes with the
-  clamped stride → fold. The 4K "undersized bitrate" was this, not RC.
-- Encoder max stays **1080p-class** (matches datasheet). README limitation
-  added. **NEXT STEP (queued, in-scope correctness fix):** reject oversize
-  with -EINVAL in `venc_s_fmt_out` (TRY_FMT keeps clamping), rebuild, deploy,
-  verify 4K request now fails loudly + 1080p path unaffected (smoke), commit.
+- **S_FMT FIX DONE (this tick):** `venc_s_fmt_out` now returns `-EINVAL` for
+  any request above 1920x1088 (ALIGN-to-2 checked before clamp); TRY_FMT
+  keeps clamping per V4L2 semantics. New ko md5 46466d30, deployed +
+  validated on-board: v4l2-ctl S_FMT 4K/1440p/1922x1088 → all EINVAL;
+  TRY_FMT 4K → clamps 1920x1088 silently (correct); ffmpeg 4K & 1440p →
+  fail loudly (-22, 0-byte output — previously folded garbage at 1:1 frame
+  counts); 1080p regression: 300/300 frames @ 1920x1088, 8.51 s wall
+  (35.2 fps incl lavfi render), IDR PSNR 48.6 dB. README limitation
+  rewritten to reflect the fix.
 - Encoder fully working on 7.2: 34.8 fps sustained 1080p, RC ±25 % on the
   acceptance matrix, S-matrix ×2 + 39m49s/57,600-frame soak zero hangs,
-  checkpatch-clean, README final. Repo main = e0fec78 (style ko md5 5e6105a0,
-  reproducible build re-verified).
-- Board left clean: module rmmod'd, /tmp wiped, soak log kept at ~/soak.log (SD).
-- **One queued step: the S_FMT oversize-reject fix above** (correctness, not a
-  user decision). Remaining user-decision follow-ups: upstream posting of the series; 6.18 runtime
-  validation (needs meson_vdec coexistence fix first); long-run RC undershoot
-  refinement (0.655x @ 240 s vs 0.807x @ 10 s); GStreamer v4l2h264enc smoke;
+  checkpatch-clean, README final. Repo main = this commit (ko md5 46466d30).
+- Board left: new ko loaded (refcount 0), /tmp wiped, soak log at ~/soak.log (SD).
+- **NO QUEUED STEPS LEFT.** Remaining user-decision follow-ups: upstream
+  posting of the series; 6.18 runtime validation (needs meson_vdec
+  coexistence fix first); long-run RC undershoot refinement (0.655x @ 240 s
+  vs 0.807x @ 10 s — bucket leak rate); GStreamer v4l2h264enc smoke;
   -Wmissing-prototypes vendor cleanup.
 
 ## Previous position (2026-12-09 14:15)
@@ -347,3 +342,12 @@ Next tick: R (README) + 30-min soak on style ko.
   request above 1080p-class (and 1440p run also lost frames 120->32). TRUE encode
   ceiling = 1080p. TODO (C-series): wrapper should reject width>1920/height>1088
   at SPS negotiation instead of silently clamping (userspace deserves an error).
+- 2026-12-09 16:55 — **S_FMT oversize-reject fix DONE (last queued step closed).**
+venc_s_fmt_out returns -EINVAL above 1920x1088 (TRY_FMT keeps clamping). Built via
+podman ro-mount recipe (only venc_v4l2.o recompiled, ko md5 46466d30), deployed,
+insmod clean. Validation: v4l2-ctl S_FMT 4K/1440p/1922x1088 all EINVAL + TRY_FMT
+clamps; ffmpeg 4K/1440p now fail loudly (-22, 0-byte file) instead of emitting
+folded-garbage 1088p streams; 1080p regression 300/300 frames in 8.51 s (35.2 fps
+wall), IDR PSNR 48.6 dB. README limitation updated. All P/RC/S/C/R + queued fixes
+now closed — remaining items are user decisions (upstream posting, 6.18 validation,
+RC long-run refinement, GStreamer smoke, -Wmissing-prototypes cleanup).

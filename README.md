@@ -77,15 +77,14 @@ Pitfalls that bite:
   blob (`ga_h264_enc_cabac.bin`) is G12A+ hardware. `UCODE_MODE_FULL`
   requests are gated down to the GXL blob on this SoC.
 * **No HEVC encode on GXL** (WAVE420L is SM1+).
-* **Max resolution is 1080p-class (coded 1920x1088); >1080p requests produce
-  GARBAGE, not an error** (verified 2026-12-09). The wrapper's `S_FMT` silently
-  clamps to `MAX_W/MAX_H`, but ffmpeg's `h264_v4l2m2m` ignores the clamped
-  format and keeps feeding full-size frames; the encoder then reads the
-  oversized buffer with the clamped stride → folded/sheared output (the "4K"
-  probe stream decodes at 1920x1088, PSNR 10.3 dB vs the correct reference,
-  visually scrambled). Frame *counts* stay 1:1, which is what masked this.
-  Open fix: reject oversize with `-EINVAL` in `venc_s_fmt_out` (TRY_FMT keeps
-  clamping per V4L2 semantics) so clients fail loudly.
+* **Max resolution is 1080p-class (coded 1920x1088); oversize requests are
+  rejected with `-EINVAL`** (fixed 2026-12-09). Historically the wrapper's
+  `S_FMT` silently clamped to `MAX_W/MAX_H`, but ffmpeg's `h264_v4l2m2m`
+  ignored the clamped format and kept feeding full-size frames; the encoder
+  then read the oversized buffer with the clamped stride → folded/sheared
+  output that still decoded 1:1 (PSNR 10.3 dB, visually scrambled — the "4K"
+  probe). `venc_s_fmt_out` now rejects anything above 1920x1088 so clients
+  fail loudly; `TRY_FMT` keeps clamping per V4L2 semantics.
 * **QP-floor/ceiling content limits:** out-of-range bitrate targets pin at
   QP10/QP51 (testsrc tops out ~3.3 Mbps, testsrc2 floors ~5.5 Mbps) — no
   QP-based RC can beat the physics; the acceptance matrix pairs content to

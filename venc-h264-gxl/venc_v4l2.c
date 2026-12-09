@@ -532,9 +532,18 @@ static int venc_s_fmt_out(struct file *file, void *fh, struct v4l2_format *f)
 {
 	struct venc_ctx *ctx = fh_to_ctx(file_to_v4l2_fh(file));
 	struct vb2_queue *vq = v4l2_m2m_get_vq(ctx->fh.m2m_ctx, f->type);
+	struct v4l2_pix_format_mplane *pix = &f->fmt.pix_mp;
 
 	if (vb2_is_busy(vq))
 		return -EBUSY;
+	/*
+	 * Unlike TRY_FMT, S_FMT must not silently alter the requested size:
+	 * the HCODEC encodes at most 1920x1088, and encoding an oversized
+	 * buffer with the clamped stride produces folded garbage that looks
+	 * like a valid stream. Fail loudly instead.
+	 */
+	if (ALIGN(pix->width, 2) > MAX_W || ALIGN(pix->height, 2) > MAX_H)
+		return -EINVAL;
 	venc_try_fmt_out(file, fh, f);
 	ctx->fmt = venc_find_fmt(f->fmt.pix_mp.pixelformat);
 	ctx->width = f->fmt.pix_mp.width;
