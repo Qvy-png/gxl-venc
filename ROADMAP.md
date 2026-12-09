@@ -276,6 +276,20 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   commit series ready for upstream — posting stays a user decision), then
   **R — README**. Then **P2 (user directive 2026-12-09):
   maximize throughput toward the ~52 fps raw-HW ceiling — SOFTWARE ONLY.**
+  - **P2c (user directive 2026-12-09 ~19:15): BREAK THE 52 fps CEILING.** The 19 ms/frame
+    HW wait is ucode motion-estimation work, not a pixel-rate limit — it is tunable via the
+    command-block parameters (ref count, search range, sub-pel, intra search cost). Target:
+    **sustained 1080p > 52 fps** (stretch: 60) at documented quality cost. Protocol:
+    (1) map the vendor parameter fields from encoder.dis + our cmd_info struct (vendor
+    encoder.c param block: search_cfg/ref masks live in the add_request payload);
+    (2) expose as module params (perf_profile levels 0..N) — NOT yet V4L2 ctrls;
+    (3) sweep matrix: fps / PSNR / kbps per level on the 300f 1080p bench + one 9000f soak
+        on the best 2 levels (soak must be zero-loss, PSNR >= 40 dB to be shippable);
+    (4) side quest: also test the txl_h264_enc_cavlc ucode blob from the KCAP pack
+        (~/Code/tvbox-extract, get-firmware.py parser) — may be a faster microcode build.
+    Constraints: clocks stay FIXED (667 MHz proven vendor max — see Dec-9 finding); no
+    resolution claims >1080p; S matrix re-runs on the winning profile; document the
+    quality/bitrate tradeoff in README (R) as an explicit "performance profile".
   - P2a (no HW risk): close the 35→52 fps software pipeline gap — per-frame submission
     overhead (v4l2 m2m path, buffer bookkeeping, ucode command handoff) using the trc()
     ring-buffer method; target ≥45 fps sustained 1080p.
