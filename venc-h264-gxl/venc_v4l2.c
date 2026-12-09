@@ -70,7 +70,7 @@ struct venc_ctx {
 	u32 hdr_len;
 	u32 frame;			/* since the last IDR */
 	int qp2;			/* rate control QP, in 1/2 steps */
-	int vbue;			/* leaky-bucket drift, bytes vs budget */
+	long vbue;			/* leaky-bucket drift, bytes vs budget */
 	bool force_idr;
 };
 
@@ -136,12 +136,19 @@ static void venc_rc_update(struct venc_ctx *ctx, u32 size, bool idr)
 	pct = div64_u64((u64)size * 100, target);
 	/* proportional: one half-QP per 15% error, deadband ~12%, max +-3 QP */
 	step = clamp_t(int, (pct - 100) / 15, -6, 6);
-	/* integral: +-4 frames of accumulated drift adds another +-1 QP */
+	/* integral: accumulated drift adds +-1 QP per window/4 of drift.
+	 * Window = 3 s of budget: a 4-frame clamp saturated instantly on
+	 * static content (QP pinned at qp_max, undershoot never recovered:
+	 * 0.655x after 240 s vs 0.807x at 10 s), and it let one big IDR
+	 * over-tax the following frames.
+	 */
 	ctx->vbue += (int)size - target;
-	ctx->vbue = clamp(ctx->vbue, -4 * target, 4 * target);
-	if (ctx->vbue > target)
+	ctx->vbue = clamp_t(long, ctx->vbue,
+			    -(long)target * ctx->fps_num * 3,
+			    (long)target * ctx->fps_num * 3);
+	if (ctx->vbue > (long)target * ctx->fps_num / 4)
 		step += 2;
-	else if (ctx->vbue < -target)
+	else if (ctx->vbue < -(long)target * ctx->fps_num / 4)
 		step -= 2;
 	ctx->qp2 = clamp(ctx->qp2 + step, 2 * ctx->qp_min->val,
 			 2 * ctx->qp_max->val);
