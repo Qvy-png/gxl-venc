@@ -23,8 +23,15 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       per-frame sc 0ms / hw 19ms, PSNR 47.41 dB unchanged. ≥25 fps @1080p MET.
 - [ ] **RC — Rate control**: actual bitrate within ±25% of `-b:v` at 1M/4M/8M on 10 s clips
       (current: QP-driven CBR, 5.6x overshoot at 1M, 1.17x at 8M).
-- [ ] **S — Stability**: 5 consecutive 1080p encodes, zero hangs/wedges; rmmod/insmod cycle x5
-      clean; HCODEC-wedge recovery either fixed in code or documented as power-discharge-only.
+- [x] **S — Stability**: DONE 2026-12-09 11:07. 5× 1080p/300f encodes all ffprobe-verified
+      300 frames @ 32.7–33.6 fps (mean 33.3), output size stable ±0.001 MB, zero
+      hangs/wedges; 5 extra rmmod/insmod cycles clean; dmesg shows only pre-existing boot
+      noise (scpi-cpufreq/lima/cfg80211-WiFi). HCODEC-wedge recovery documented as
+      power-discharge-only (warm reboot does NOT recover the AO-domain wedge — see skill).
+      NOTE: systemd-watchdog is INACTIVE on the board — always arm a manual feeder
+      before risky ops. Spontaneous userspace stall observed 10:55–11:02 (kernel alive,
+      sshd/getty dead, sysrq masked except s/b) — recovered via UART SysRq s+b; cause
+      unknown, pre-encoder-load, not reproducible so far.
 - [ ] **C — Code**: working tree committed, debug instrumentation removed or behind a param,
       checkpatch-clean series ready for upstream (posting = user decision, NOT unattended).
 - [ ] **R — Report**: README updated with final measured numbers + known limitations.
@@ -35,7 +42,24 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 10:35)
+## Current position (2026-12-09 11:10)
+
+- **P SOLVED** (skip_mpeg_gate, 31639d3): 1080p 34.8 fps sustained, 640x480 122 fps.
+- **S SOLVED** (this tick): stability matrix 5×1080p + 5×reload all clean, mean 33.3 fps.
+- Next: **RC — Rate control**, then C/R. Then **P2 (user directive 2026-12-09):
+  maximize throughput toward the ~52 fps raw-HW ceiling — SOFTWARE ONLY.**
+  - P2a (no HW risk): close the 35→52 fps software pipeline gap — per-frame submission
+    overhead (v4l2 m2m path, buffer bookkeeping, ucode command handoff) using the trc()
+    ring-buffer method; target ≥45 fps sustained 1080p.
+  - **P2b FORBIDDEN (user directive 2026-12-09): do NOT raise the HCODEC clock or change
+    any clock parent/mux/divider. HDEC_L6 = fclk_div3 is FIXED. "Maximum stability too" —
+    zero-risk policy on hardware clocks; the ~52 fps HW ceiling at the stock clock is the
+    accepted ceiling.**
+  - Stability is a standing requirement, not just the S checkbox: after any perf change,
+    re-run the S matrix; final acceptance includes a 30-min continuous 1080p encode soak
+    with zero hangs and PSNR ≥47 on sampled frames.
+
+## Previous position (2026-12-09 10:35, loop's own P-SOLVED notes)
 
 - **P IS DONE — see completion criteria.** The MPEG-gate fix (commit 31639d3,
   on main + perf-instrument) collapsed all HCODEC/DOS register access to
@@ -104,3 +128,14 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   sc 0ms hw 19ms). Two watchdog-recovered hangs this tick (userspace reads of isolated
   HCODEC — my error, lesson recorded). Fix committed 31639d3, merged to main, pushed.
   Board left clean (module unloaded). Next tick: S stability matrix (5x 1080p + reload x5).
+- 2026-12-09 11:10 — **S MATRIX PASS.** Tick opened with board healthy (up 20 min, idle),
+  rebuilt ko from main HEAD (local debian:trixie had gone riscv64 — re-pulled amd64 platform).
+  Mid-tick board suffered spontaneous USERSPACE STALL before deploy: ping/TCP-22 open, sshd
+  banner timeout x3, WiFi dead, UART shell silent; SysRq masked except help/sync/reboot —
+  recovered via UART BREAK+s then BREAK+b (no power cycle needed!). Root cause unfindable
+  (no forensics possible; pre-encoder-load, module was not even inserted). Post-reboot:
+  smoke PASS, then full matrix: 5× (rmmod+insmod+300f 1080p) all ENC-OK, ffprobe 300/300
+  frames every run, 32.7–33.6 fps (mean 33.3), size 6.114–6.115 MB, +5 reload-only cycles
+  clean, zero hangs/wedges, board uptime monotonic through all 10 cycles. systemd-watchdog
+  found INACTIVE — future risky ops must arm the manual feeder (skill pattern). Next tick:
+  RC rate control (rc_enable/bitrate canvas in avc_prot_init, vendor encoder.c).
