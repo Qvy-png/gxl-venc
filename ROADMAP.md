@@ -49,7 +49,26 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       (4× LINUX_VERSION_CODE dual-kernel gates + 3 paired constant-comparison lines).
       Burst-input duplication "bug" investigated and closed as ffmpeg fps-conversion
       artifact (13:40).
-- [ ] **R — Report**: README updated with final measured numbers + known limitations.
+- [x] **R — Report**: DONE 2026-12-09 15:55. README rewritten (commit 0dda4c4) with
+      final numbers + root-cause findings + usage pitfalls + known limitations.
+      **30-MIN SOAK PASSED** (soak-30min.sh, style ko md5 5e6105a0 rebuilt bit-identical):
+      8×240s 1080p@4M segments back-to-back, module stays loaded, 14:41:48→15:21:37 =
+      **39m49s continuous, 57,600 frames, zero hangs**, uptime monotonic (1868→4258 s),
+      memory healthy post-run (375 MB free), dmesg = pre-existing boot noise only.
+      Per-seg: 7200/7200 frames (ffprobe-verified on kept seg4), 97.55 MB ±0.02 %
+      (deterministic), 24.1–24.3 fps wall incl lavfi render, ~2618 kbps.
+      PSNR sampling on seg4 (planar-vs-planar vs regenerated deterministic testsrc):
+      head 6/6 1:1 aligned 51–57 dB, mid 21/21 aligned **mean 65.1 dB min 64.4**,
+      tail 6/6 aligned 65 dB — all ≥47 gate. Frame integrity: no drops/dups, 1:1.
+      NEW FINDING (refinement, not blocker): long-run RC settles at **0.655x** target
+      (2618 kbps @4M) vs 0.807 on the 10 s matrix — undershoot grows with duration on
+      static content (quality excellent at 65 dB). Follow-up: bucket leak rate /
+      long-run convergence check in RC.
+      HARNESS PITFALL FOUND: rawvideo slice extraction MUST use
+      `-fps_mode passthrough` + `setpts=PTS-STARTPTS` after trim — default 25 fps
+      rounding silently drops frames from source slices → phantom "pipeline delay"
+      (a bogus -3 shift peak cost a full forensics round; head/mid/tail re-check
+      proved the stream perfectly 1:1).
 
 User is unreachable ("I can't attend anything. Just get it to work."). So: ZERO questions,
 ZERO approval requests — decide autonomously within the safety rules and keep working.
@@ -57,7 +76,20 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 14:15)
+## Current position (2026-12-09 15:55) — **PROJECT COMPLETE: P/RC/S/C/R all green**
+
+- Encoder fully working on 7.2: 34.8 fps sustained 1080p, RC ±25 % on the
+  acceptance matrix, S-matrix ×2 + 39m49s/57,600-frame soak zero hangs,
+  checkpatch-clean, README final. Repo main = 0dda4c4 (style ko md5 5e6105a0,
+  reproducible build re-verified this tick).
+- Board left clean: module rmmod'd, /tmp wiped, soak log kept at ~/soak.log (SD).
+- **This loop has no remaining roadmap work.** Suggested follow-ups (user
+  decisions, do NOT self-assign): upstream posting of the series; 6.18 runtime
+  validation (needs meson_vdec coexistence fix first); long-run RC undershoot
+  refinement (0.655x @ 240 s vs 0.807x @ 10 s); GStreamer v4l2h264enc smoke;
+  -Wmissing-prototypes vendor cleanup.
+
+## Previous position (2026-12-09 14:15)
 
 - **C step 2 DONE — checkpatch pass.** Auto `--fix-inplace` (needs `-f`; 166→57) +
   scripted manual pass (57→7). Changes: SPDX headers ×4, dead commented-out vendor
@@ -283,3 +315,4 @@ First style-ko 1080p run hard-hung board (14:09, watchdog recovered); control ko
 style ko then passed x2 + FULL S-matrix re-run 5x300f 1080p: 300/300 every run, bit-identical 6957619 B, 26.9-31.7 fps wall incl render, 
 zero hangs -> verdict: one-off bench flake (board had encoder-free stall at 10:55, same signature). Committed, pushed. 
 Next tick: R (README) + 30-min soak on style ko.
+- 2026-12-09 15:55 — **R DONE + 30-MIN SOAK PASSED → PROJECT COMPLETE.** Style ko rebuilt bit-identical (5e6105a0), deployed, 8x240s 1080p@4M soak (module stays loaded): 39m49s, 57,600 frames, zero hangs, uptime monotonic, seg sizes 97.55MB +-0.02%, 24.1-24.3 fps wall incl render, ~2618 kbps. ffprobe 7200/7200 on kept seg4. PSNR sampling head/mid/tail all 1:1 aligned: 51-57 / 65.1 avg / 65 dB (gate >=47). One false alarm chased: phantom -3-frame "pipeline delay" was rawvideo slice extraction dropping frames (needs -fps_mode passthrough + setpts) — encoder stream is perfectly 1:1. New finding: long-run RC undershoots to 0.655x (vs 0.807x on 10s matrix) — logged as follow-up. README rewritten (0dda4c4). Board left clean (rmmod + /tmp wiped). Follow-ups for user: upstream posting, 6.18 validation, RC long-run refinement, GStreamer smoke.
