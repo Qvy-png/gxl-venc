@@ -46,6 +46,8 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       unknown, pre-encoder-load, not reproducible so far.
 - [ ] **C — Code**: working tree committed, debug instrumentation removed or behind a param,
       checkpatch-clean series ready for upstream (posting = user decision, NOT unattended).
+      Step 1 (strip instrumentation) DONE 12:45; step 2 (checkpatch) pending. Burst-input
+      duplication "bug" investigated and closed as ffmpeg fps-conversion artifact (13:40).
 - [ ] **R — Report**: README updated with final measured numbers + known limitations.
 
 User is unreachable ("I can't attend anything. Just get it to work."). So: ZERO questions,
@@ -54,7 +56,29 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 12:45)
+## Current position (2026-12-09 13:40)
+
+- **C2 CLOSED — NOT A DRIVER BUG.** The burst-input "+N/5 duplication" was
+  ffmpeg's fps conversion: rawvideo demuxer defaults to 25 fps input, output
+  `-r 30` duplicates 1 frame per 5 (30->36, 100->120). Proof chain:
+  (1) strace of ffmpeg: 36 real VIDIOC_QBUF OUTPUT calls with full-size
+  payloads — the wrapper encoded exactly what it was given (GOP math in the
+  output — IDR every 5 — proves 36 faithful venc_work runs);
+  (2) v4l2-ctl test: driver emitted 1:1 for every buffer queued (40 Qout ->
+  40 frames); (3) adding `-framerate 30` to the raw input: 30->30 exact,
+  pipe 300->300 regression-clean. A speculative allow_zero_bytesused drain
+  fix was built, tested (no effect — ffmpeg uses VIDIOC_ENCODER_CMD, not
+  bytesused=0, to drain), and reverted before commit; tree stayed at 8879869
+  for code (reproducible build re-verified: ko md5 3120ccb1 both times).
+  Harness rule recorded in skill: always match -framerate input to -r output.
+- **C step 1 DONE (12:45 tick): instrumentation stripped from main** (9.8 KB,
+  317 lines; perf-instrument branch keeps the suite; control-proven neutral).
+- Next: **C step 2 — checkpatch pass** over the series (venc-h264-gxl/*.c),
+  fix style findings, then **R — README** with final numbers.
+- P2b FORBIDDEN stands (no clock changes). S matrix unaffected (no code change
+  this tick); final acceptance still includes the 30-min 1080p soak.
+
+## Previous position (2026-12-09 12:45)
 
 - **C step 1 DONE (this tick): instrumentation stripped from main.** Removed
   trc() ring + trc_dump, lat_probe suite, seg_* accumulators, rc_qp/rc_sz
@@ -216,3 +240,12 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   (2) PSNR recipe was wrong — NV12 UV is interleaved, reading it as I420 scrambles chroma
   (bogus 11.9 dB); correct planar-vs-planar tail PSNR 47.9-65.4 dB @4M. Board left clean.
   Next tick: C2 — venc_v4l2.c burst duplication fix.
+- 2026-12-09 13:40 — **C2 CLOSED: not a driver bug.** Full forensics on burst duplication:
+    v4l2-ctl 1:1 faithful (40 Qout->40 frames); strace shows ffmpeg really queued 36 full
+    OUTPUT bufs for 30 frames; output GOP math proves 36 faithful venc_work runs; duplicated
+    src frames every 5 = rawvideo 25fps-default -> -r 30 fps conversion in ffmpeg (+N/5).
+    Fixed harness: -framerate 30 on raw input -> 30->30 exact; pipe 300->300 clean. Speculative
+    allow_zero_bytesused drain fix built+tested+reverted (ffmpeg drains via ENCODER_CMD, works
+    already). No code change to main this tick (tree stayed 8879869, reproducible build re-
+    confirmed md5 3120ccb1). Board left clean (module rmmod'd, /tmp wiped). Next: C step 2
+    (checkpatch pass), then R (README).
