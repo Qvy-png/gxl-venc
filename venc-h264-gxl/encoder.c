@@ -101,6 +101,60 @@ static u32 ie_cur_ref_sel;
 static u32 clock_level = 6;
 
 static u32 encode_print_level = LOG_ERROR;
+
+/* ---- trace ring (bisect 2026-12-09: ANY console printk during the encode
+ * hot path — even process-context — hard-hangs this S905W board; the clean
+ * build passes the same test twice). Stage data is buffered here with zero
+ * console I/O and dumped once at module unload (rmmod). */
+#define TRC_SIZE 8192
+static DEFINE_SPINLOCK(trc_lock);
+static char trc_buf[TRC_SIZE];
+static int trc_len;
+static bool trc_full;
+
+static void trc(const char *fmt, ...)
+{
+	va_list ap;
+	char tmp[160];
+	unsigned long flags;
+	int n;
+
+	va_start(ap, fmt);
+	n = vsnprintf(tmp, sizeof(tmp), fmt, ap);
+	va_end(ap);
+	if (n <= 0)
+		return;
+	if (n >= (int)sizeof(tmp))
+		n = sizeof(tmp) - 1;
+	spin_lock_irqsave(&trc_lock, flags);
+	if (!trc_full) {
+		if (trc_len + n < TRC_SIZE) {
+			memcpy(trc_buf + trc_len, tmp, n);
+			trc_len += n;
+		} else {
+			trc_full = true;
+		}
+	}
+	spin_unlock_irqrestore(&trc_lock, flags);
+}
+
+static void trc_dump(const char *tag)
+{
+	int len = READ_ONCE(trc_len);
+	int off = 0;
+
+	pr_info("amvenc_trc: dump start (%d B @%s)\n", len, tag);
+	while (off < len) {
+		int chunk = min_t(int, len - off, 900);
+		char c = trc_buf[off + chunk];
+
+		trc_buf[off + chunk] = '\0';
+		pr_info("amvenc_trc| %s\n", trc_buf + off);
+		trc_buf[off + chunk] = c;
+		off += chunk;
+	}
+	pr_info("amvenc_trc: dump end\n");
+}
 static u32 no_timeout;
 static int nr_mode = -1;
 static u32 qp_table_debug;
@@ -2964,10 +3018,24 @@ static s32 avc_poweron(u32 clock)
 	ulong flags;
 	u32 data32;
 
+	/*
+	 * Trace stages are stamped with ktime_get_ns() and printed AFTER the
+	 * locks are dropped — printk inside spin_lock_irqsave on the slow
+	 * serial console hard-hung the board twice (2026-12-09).
+	 */
+	static const char *const pow_name[] = {
+		"switch_gate", "ao_pwr", "ao_sleep", "iso_on", "sw_reset",
+		"clk_en", "mem_pd", "iso_off", "gen_ctrl" };
+	u64 pow_ts[ARRAY_SIZE(pow_name)];
+	int pi;
+	u64 prev;
+
 	data32 = 0;
-	pr_info("amvenc_pow: enter clk=%u\n", clock);
+	for (pi = 0; pi < ARRAY_SIZE(pow_name); pi++)
+		pow_ts[pi] = 0;
+	trc("amvenc_pow: enter clk=%u\n", clock);
 	amports_switch_gate("vdec", 1);
-	pr_info("amvenc_pow: switch_gate done\n");
+	pow_ts[0] = ktime_get_ns();
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2) {
 		hcodec_clk_config(1);
 		udelay(20);
@@ -2989,13 +3057,13 @@ static s32 avc_poweron(u32 clock)
         */
 	} else {
 		spin_lock_irqsave(&lock, flags);
-		pr_info("amvenc_pow: ao_pwr\n");
+		pow_ts[1] = ktime_get_ns();
 		WRITE_AOREG(AO_RTI_PWR_CNTL_REG0,
 			(READ_AOREG(AO_RTI_PWR_CNTL_REG0) & (~0x18)));
 		udelay(10);
 		/* Powerup HCODEC */
 		/* [1:0] HCODEC */
-		pr_info("amvenc_pow: ao_sleep\n");
+		pow_ts[2] = ktime_get_ns();
 		WRITE_AOREG(AO_RTI_GEN_PWR_SLEEP0,
 				READ_AOREG(AO_RTI_GEN_PWR_SLEEP0) &
 				((get_cpu_type() == MESON_CPU_MAJOR_ID_SM1 ||
@@ -3012,12 +3080,12 @@ static s32 avc_poweron(u32 clock)
 	 * Vendor order (clock -> mem -> ISO) works only on SM1+.
 	 */
 	if (get_cpu_type() < MESON_CPU_MAJOR_ID_G12A) {
-		pr_info("amvenc_pow: iso_on\n");
+		pow_ts[3] = ktime_get_ns();
 		WRITE_AOREG(AO_RTI_GEN_PWR_ISO0,
 			    READ_AOREG(AO_RTI_GEN_PWR_ISO0) & ~0x30);
 		udelay(10);
 	}
-	pr_info("amvenc_pow: sw_reset\n");
+	pow_ts[4] = ktime_get_ns();
 	WRITE_VREG(DOS_SW_RESET1, 0xffffffff);
 	WRITE_VREG(DOS_SW_RESET1, 0);
 	/* Enable Dos internal clock gating */
@@ -3030,17 +3098,17 @@ static s32 avc_poweron(u32 clock)
 		 * WRITE_VREG(DOS_GCLK_EN0, 0xffffffff);
 		*/
 	} else {
-		pr_info("amvenc_pow: clk_en\n");
+		pow_ts[5] = ktime_get_ns();
 		hvdec_clock_enable(clock);
 	}
 	/* Powerup HCODEC memories */
-	pr_info("amvenc_pow: mem_pd\n");
+	pow_ts[6] = ktime_get_ns();
 	WRITE_VREG(DOS_MEM_PD_HCODEC, 0x0);
 
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2) {
 	} else  {
 		/* Remove HCODEC ISO */
-		pr_info("amvenc_pow: iso_off\n");
+		pow_ts[7] = ktime_get_ns();
 		WRITE_AOREG(AO_RTI_GEN_PWR_ISO0,
 				READ_AOREG(AO_RTI_GEN_PWR_ISO0) &
 				((get_cpu_type() == MESON_CPU_MAJOR_ID_SM1 ||
@@ -3049,14 +3117,22 @@ static s32 avc_poweron(u32 clock)
 	}
 	udelay(10);
 	/* Disable auto-clock gate */
-	pr_info("amvenc_pow: gen_ctrl\n");
+	pow_ts[8] = ktime_get_ns();
 	WRITE_VREG(DOS_GEN_CTRL0,
 		(READ_VREG(DOS_GEN_CTRL0) | 0x1));
 	WRITE_VREG(DOS_GEN_CTRL0,
 		(READ_VREG(DOS_GEN_CTRL0) & 0xFFFFFFFE));
 	spin_unlock_irqrestore(&lock, flags);
 	mdelay(10);
-	pr_info("amvenc_pow: done\n");
+	prev = pow_ts[0];
+	for (pi = 1; pi < ARRAY_SIZE(pow_name); pi++) {
+		if (pow_ts[pi]) {
+			trc("amvenc_pow: %s +%llu us\n",
+				pow_name[pi], (pow_ts[pi] - prev) / 1000);
+			prev = pow_ts[pi];
+		}
+	}
+	trc("amvenc_pow: done\n");
 
 	return 0;
 }
@@ -3163,8 +3239,9 @@ static irqreturn_t enc_isr(s32 irq_number, void *para)
 {
 	struct encode_manager_s *manager = (struct encode_manager_s *)para;
 
-	pr_info("amvenc_isr: enter\n");
-	enc_pr(LOG_INFO, "*****ENC_ISR*****\n");
+	/* NO printk here: this runs in hard-IRQ context (SPI mailbox_2) with
+	 * IRQs disabled; serial-console printk here hard-hung the board.
+	 * IRQ latency is measured from process context via amvenc_stg hw delta. */
 	WRITE_HREG(HCODEC_IRQ_MBOX_CLR, 1);
 
 	manager->encode_hw_status  = READ_HREG(ENCODER_STATUS);
@@ -3573,26 +3650,26 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 {
 	const char *p = select_ucode(encode_manager.ucode_index);
 
-	pr_info("amvenc_avc_start: enter ucode=%s\n", p);
+	trc("amvenc_avc_start: enter ucode=%s\n", p);
 	avc_poweron(clock);
-	pr_info("amvenc_avc_start: poweron done\n");
+	trc("amvenc_avc_start: poweron done\n");
 
 	avc_canvas_init(wq);
-	pr_info("amvenc_avc_start: canvas done\n");
+	trc("amvenc_avc_start: canvas done\n");
 
-	pr_info("amvenc_avc_start: 1st block write MMC_CTRL1\n");
+	trc("amvenc_avc_start: 1st block write MMC_CTRL1\n");
 	WRITE_HREG(HCODEC_ASSIST_MMC_CTRL1, 0x32);
-	pr_info("amvenc_avc_start: MMC_CTRL1 ok\n");
+	trc("amvenc_avc_start: MMC_CTRL1 ok\n");
 
 	if (amvenc_loadmc(p, wq) < 0) {
-		pr_info("amvenc_avc_start: loadmc FAILED\n");
+		trc("amvenc_avc_start: loadmc FAILED\n");
 		return -EBUSY;
 	}
-	pr_info("amvenc_avc_start: loadmc done\n");
+	trc("amvenc_avc_start: loadmc done\n");
 	encode_manager.need_reset = true;
 	encode_manager.process_irq = false;
 	encode_manager.encode_hw_status = ENCODER_IDLE;
-	pr_info("amvenc_avc_start: reset\n");
+	trc("amvenc_avc_start: reset\n");
 	amvenc_reset();
 	avc_init_encoder(wq, true);
 	avc_init_input_buffer(wq);  /* dct buffer setting */
@@ -3632,16 +3709,16 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 	WRITE_HREG(FIXED_SLICE_CFG, 0);
 #endif
 
-	pr_info("amvenc_avc_start: hw kick\n");
+	trc("amvenc_avc_start: hw kick\n");
 	amvenc_start();
 
-	pr_info("amvenc_avc_start: exit\n");
+	trc("amvenc_avc_start: exit\n");
 	return 0;
 }
 
 void amvenc_avc_stop(void)
 {
-	pr_info("amvenc_avc_stop: enter\n");
+	trc("amvenc_avc_stop: enter\n");
 	if ((encode_manager.irq_num >= 0) &&
 		(encode_manager.irq_requested == true)) {
 		encode_manager.irq_requested = false;
@@ -3649,7 +3726,7 @@ void amvenc_avc_stop(void)
 	}
 	amvenc_stop();
 	avc_poweroff();
-	pr_info("amvenc_avc_stop: done\n");
+	trc("amvenc_avc_stop: done\n");
 }
 
 static s32 avc_init(struct encode_wq_s *wq)
@@ -3669,7 +3746,7 @@ static s32 amvenc_avc_light_reset(struct encode_wq_s *wq, u32 value)
 {
 	s32 r = 0;
 
-	pr_info("amvenc_lreset: enter wq=%px value=%u\n", (void *)wq, value);
+	trc("amvenc_lreset: enter wq=%px value=%u\n", (void *)wq, value);
 	amvenc_avc_stop();
 
 	mdelay(value);
@@ -4333,7 +4410,7 @@ Again:
 		}
 	}
 	t_end = ktime_get();
-	pr_info("amvenc_stg: ho %lldus sc %lldms hw %lldms post %lldms tot %lldms cmd %d st %d\n",
+	trc("amvenc_stg: ho %lldus sc %lldms hw %lldms post %lldms tot %lldms cmd %d st %d\n",
 		ktime_us_delta(t0, pitem->enq_kt),
 		ktime_ms_delta(t_sc1, t_sc0),
 		ktime_ms_delta(t_hw, t_sc1),
@@ -4576,6 +4653,7 @@ static s32 encode_monitor_thread(void *data)
 {
 	struct encode_manager_s *manager = (struct encode_manager_s *)data;
 	struct encode_queue_item_s *pitem = NULL;
+	s64 gap_ms = -1;
 	s32 ret = 0;
 
 	enc_pr(LOG_DEBUG, "encode workqueue monitor start.\n");
@@ -4650,8 +4728,7 @@ static s32 encode_monitor_thread(void *data)
 			static ktime_t last_pick;
 			static bool first_pick = true;
 			if (!first_pick)
-				pr_info("amvenc: loopgap %lld ms\n",
-					ktime_ms_delta(ktime_get(), last_pick));
+				gap_ms = ktime_ms_delta(ktime_get(), last_pick);
 			first_pick = false;
 			last_pick = ktime_get();
 			pitem = list_entry(manager->process_queue.next,
@@ -4663,11 +4740,16 @@ static s32 encode_monitor_thread(void *data)
 
 		spin_unlock(&manager->event.sem_lock);
 
+		if (gap_ms >= 0) {
+			trc("amvenc: loopgap %lld ms\n", gap_ms);
+			gap_ms = -1;
+		}
+
 		if (pitem) {
 			{
 				ktime_t p0 = ktime_get();
 				encode_process_request(manager, pitem);
-				pr_info("amvenc: proctime %lld ms\n",
+				trc("amvenc: proctime %lld ms\n",
 					ktime_ms_delta(ktime_get(), p0));
 			}
 			spin_lock(&manager->event.sem_lock);
@@ -5230,6 +5312,7 @@ static void __exit amvenc_avc_driver_remove_module(void)
 
 	platform_driver_unregister(&amvenc_avc_driver);
 	venc_hw_exit();
+	trc_dump("rmmod");
 }
 
 static const struct reserved_mem_ops rmem_avc_ops = {
