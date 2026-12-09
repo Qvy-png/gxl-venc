@@ -1,0 +1,120 @@
+[  477.392953] amvenc_trc: dump start (4117 B @rmmod)
+[  477.393001] amvenc_trc| amvenc_avc_start: enter ucode=gxl_h264_enc
+               amvenc_pow: enter clk=6
+               amvenc_pow: ao_pwr +0 us
+               amvenc_pow: ao_sleep +768 us
+               amvenc_pow: iso_on +1806 us
+               amvenc_pow: sw_reset +448 us
+               amvenc_pow: clk_en +497 us
+               amvenc_pow: mem_pd +1196 us
+               amvenc_pow: iso_off +360 us
+               amvenc_pow: gen_ctrl +1157 us
+               amvenc_pow: done
+               amvenc_avc_start: poweron done
+               amvenc_avc_start: canvas done
+               amvenc_avc_start: 1st block write MMC_CTRL1
+               amvenc_avc_start: MMC_CTRL1 ok
+               amvenc_avc_start: loadmc done
+               amvenc_avc_start: reset
+               amvenc_avc_start: hw kick
+               amvenc_avc_start: exit
+               amvenc_stg: ho 10us sc 3ms hw 4ms post 3ms tot 171ms cmd 2 st 8
+               amvenc: proctime 172 ms
+               amvenc: loopgap 172 ms
+               amvenc_stg: ho 151us sc 170ms hw 12ms post 4ms tot 188ms cmd 3 st 9
+               amvenc: proctime 188 ms
+               amvenc: loopgap 895 ms
+               amvenc_stg: ho 7437us sc 178ms hw 12ms post 1ms tot 192ms cmd 4 st 9
+               amvenc: proctime 192 ms
+               amvenc: loopgap 222 ms
+               amvenc_stg:
+[  477.511727] amvenc_trc|  ho 202us sc 177ms hw 7ms post 0ms tot 185ms cmd 4 st 9
+               amvenc: proctime 185 ms
+               amvenc: loopgap 217 ms
+               amvenc_stg: ho 4465us sc 175ms hw 10ms post 0ms tot 186ms cmd 4 st 9
+               amvenc: proctime 191 ms
+               amvenc: loopgap 215 ms
+               amvenc_stg: ho 30us sc 183ms hw 7ms post 0ms tot 192ms cmd 4 st 9
+               amvenc: proctime 195 ms
+               amvenc: loopgap 207 ms
+               amvenc_stg: ho 29us sc 175ms hw 8ms post 0ms tot 184ms cmd 4 st 9
+               amvenc: proctime 187 ms
+               amvenc: loopgap 232 ms
+               amvenc_stg: ho 42us sc 187ms hw 9ms post 0ms tot 197ms cmd 4 st 9
+               amvenc: proctime 197 ms
+               amvenc: loopgap 226 ms
+               amvenc_stg: ho 160us sc 178ms hw 8ms post 0ms tot 188ms cmd 4 st 9
+               amvenc: proctime 189 ms
+               amvenc: loopgap 200 ms
+               amvenc_stg: ho 1590us sc 182ms hw 9ms post 2ms tot 194ms cmd 4 st 9
+               amvenc: proctime 195 ms
+               amvenc: loopgap 223 ms
+               amvenc_stg: ho 3369us sc 183ms hw 7ms post 1ms tot 192ms cmd 4 st 9
+               amvenc: proctime 195 ms
+               amvenc: loopgap 224 m
+[  477.623175] amvenc_trc| s
+               amvenc_stg: ho 21us sc 179ms hw 4ms post 3ms tot 187ms cmd 4 st 9
+               amvenc: proctime 187 ms
+               amvenc: loopgap 227 ms
+               amvenc_stg: ho 159us sc 176ms hw 7ms post 0ms tot 184ms cmd 4 st 9
+               amvenc: proctime 184 ms
+               amvenc: loopgap 224 ms
+               amvenc_stg: ho 7086us sc 189ms hw 8ms post 0ms tot 197ms cmd 4 st 9
+               amvenc: proctime 197 ms
+               amvenc: loopgap 222 ms
+               amvenc_stg: ho 3422us sc 185ms hw 8ms post 0ms tot 195ms cmd 4 st 9
+               amvenc: proctime 196 ms
+               amvenc: loopgap 212 ms
+               amvenc_stg: ho 613us sc 179ms hw 7ms post 0ms tot 187ms cmd 4 st 9
+               amvenc: proctime 187 ms
+               amvenc: loopgap 212 ms
+               amvenc_stg: ho 1421us sc 172ms hw 6ms post 0ms tot 183ms cmd 4 st 9
+               amvenc: proctime 183 ms
+               amvenc: loopgap 199 ms
+               amvenc_stg: ho 3895us sc 175ms hw 7ms post 2ms tot 186ms cmd 4 st 9
+               amvenc: proctime 187 ms
+               amvenc: loopgap 191 ms
+               amvenc_stg: ho 3913us sc 174ms hw 8ms post 0ms tot 184ms cmd 4 st 9
+               amvenc: proctime 184 ms
+               amven
+[  477.736167] amvenc_trc| c: loopgap 196 ms
+               amvenc_stg: ho 155us sc 181ms hw 14ms post 3ms tot 198ms cmd 4 st 9
+               amvenc: proctime 201 ms
+               amvenc: loopgap 255 ms
+               amvenc_stg: ho 196us sc 191ms hw 11ms post 0ms tot 204ms cmd 4 st 9
+               amvenc: proctime 204 ms
+               amvenc: loopgap 204 ms
+               amvenc_stg: ho 37us sc 178ms hw 8ms post 0ms tot 188ms cmd 4 st 9
+               amvenc: proctime 191 ms
+               amvenc: loopgap 215 ms
+               amvenc_stg: ho 1223us sc 207ms hw 10ms post 1ms tot 219ms cmd 4 st 9
+               amvenc: proctime 219 ms
+               amvenc: loopgap 239 ms
+               amvenc_stg: ho 41us sc 172ms hw 8ms post 0ms tot 181ms cmd 4 st 9
+               amvenc: proctime 181 ms
+               amvenc: loopgap 188 ms
+               amvenc_stg: ho 4552us sc 176ms hw 7ms post 4ms tot 188ms cmd 4 st 9
+               amvenc: proctime 191 ms
+               amvenc: loopgap 207 ms
+               amvenc_stg: ho 2368us sc 171ms hw 5ms post 0ms tot 177ms cmd 4 st 9
+               amvenc: proctime 179 ms
+               amvenc: loopgap 185 ms
+               amvenc_stg: ho 3963us sc 182ms hw 8ms post 0ms tot 191ms cmd 4 st 9
+               amvenc: proc
+[  477.848252] amvenc_trc| time 191 ms
+               amvenc: loopgap 199 ms
+               amvenc_stg: ho 3904us sc 175ms hw 5ms post 2ms tot 183ms cmd 4 st 9
+               amvenc: proctime 184 ms
+               amvenc: loopgap 199 ms
+               amvenc_stg: ho 2821us sc 176ms hw 10ms post 0ms tot 188ms cmd 4 st 9
+               amvenc: proctime 188 ms
+               amvenc: loopgap 191 ms
+               amvenc_stg: ho 178us sc 178ms hw 9ms post 0ms tot 188ms cmd 4 st 9
+               amvenc: proctime 189 ms
+               amvenc: loopgap 195 ms
+               amvenc_stg: ho 3377us sc 176ms hw 5ms post 3ms tot 184ms cmd 4 st 9
+               amvenc: proctime 185 ms
+               amvenc_avc_stop: enter
+               amvenc_avc_stop: done
+
+[  477.915748] amvenc_trc: dump end

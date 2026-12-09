@@ -28,29 +28,33 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 07:20)
+## Current position (2026-12-09 08:40)
 
-- **NEEDS-POWER-CYCLE**: board hard-hung during 2nd instrumented smoke (ssh dead, eth pings,
-  UART silent on both ttyUSB0/1, watchdog did NOT fire). Unplug 30-60 s required.
-- SUSPECT-BENCH signals this tick: spontaneous overnight reboot (board was up since 21:47,
-  booted fresh ~06:45 before this tick), WiFi .178 now DEAD, and TWO hangs with a ko whose
-  only diff vs last-known-good (21:23 HEAD build, 47.7 dB smoke PASS) is printk/ktime
-  instrumentation.
-- Instrumentation WIP now COMMITTED (see worklog). CAUTION found on review: several
-  `amvenc_pow:` pr_info lines sit INSIDE the `spin_lock_irqsave` section of avc_poweron —
-  synchronous serial-console printk with IRQs disabled is itself a hang candidate.
-- Build recipe improvement: ko builds fine directly against the ro-mounted rouge worktree
-  (`~/Downloads/aml-x96q-rouge-905l/cache/sources/linux-kernel-worktree/7.2__meson64__arm64`,
-  18G — the `cp -a /kw` copy is unnecessary; apt takes ~2 min, build ~1 min).
-- **Next step (after power cycle)**: BISECT — build clean HEAD~ ko (instrumentation reverted
-  via `git stash`/`git checkout HEAD~1 -- encoder.c encoder.h`... actually instrumentation is
-  now committed, so build from tag/commit `23d5508` tree) → arm watchdog → insmod → smoke.
-  If clean build ALSO hangs → bench confirmed sick, switch to analysis-only (RC work is
-  code-reading; C work is checkpatch prep). If clean passes → strip pr_info from inside the
-  spinlock, re-instrument, retry.
-- Bench harness for P-verification: `~/.hermes/scripts/bench-enc.sh` (contention-guarded
-  resolution ladder + bitrate check; writes /tmp/b_*.mp4 on board). Smoke harness:
-  `~/.hermes/scripts/enc-smoke.sh`. Reuse before writing new test scripts.
+- **BISECT RESOLVED — bench healthy, instrumentation was the hang.** Clean 23d5508 ko passed
+  smoke TWICE today (47.4 dB PSNR, board survived); every instrumented build hard-hung during
+  encode, recovered by systemd's 60 s watchdog (no power cycle needed since the morning one).
+- Hang mechanism, in layers (each fix was necessary but not sufficient):
+  1. pr_info inside `spin_lock_irqsave` in avc_poweron → replaced with ktime stamps + print after unlock. STILL HUNG.
+  2. pr_info inside `enc_isr` (hard-IRQ, mailbox_2) → removed. STILL HUNG.
+  3. Process-context printk in the encode hot path ALSO hangs this board (shocking but proven:
+     reduced-instrumentation build hung, clean build passed minutes later). FINAL DESIGN:
+     `trc()` ring buffer (static 8 KB, spinlock-guarded vsnprintf, ZERO console I/O in hot path),
+     dumped once at rmmod via `trc_dump()`. This build PASSES smoke + yields full stage data.
+- **P BREAKTHROUGH (from first ring-buffer trace, 30x 640x480):** per-frame breakdown
+  `sc 178ms | hw 8ms | post ~2ms | tot 188ms` (medians, trace-2026-12-09-smoke.txt).
+  The stall is the `sc` segment = `amvenc_avc_start_cmd()` → `need_reset` path (enc_isr sets
+  need_reset every frame) → `amvenc_stop()` busy-polls `HCODEC_IMEM_DMA_CTRL & 0x8000`
+  (ucode IMEM DMA busy) with timeout `jiffies + HZ` = **1 second**, not 1 jiffy. Bit clears
+  after ~170-200 ms → that IS the per-frame overhead. HW encode itself is only 8 ms @480p
+  (and 20-24 ms @1080p) → fixing sc unlocks ~30+ fps at 1080p.
+- **Next step:** finer trc() stamps inside the need_reset block (amvenc_stop vs avc_prot_init)
+  to confirm the poll loop is the whole 170 ms; then investigate WHY IMEM DMA busy stays set
+  after frame completion (candidate: ucode re-fetch after MPSR/CPSR=0 halt; candidate fix:
+  skip full stop+reinit per frame — use amvenc_avc_light_reset path, or only poll when
+  reload_flag set). Board is healthy & module unloaded; HEVC-safe.
+- Harness fixes this tick: enc-smoke.sh now `rm -rf $OUT` first (stale bitstream caused a
+  false PASS once); kmsg forensics must use `cat /dev/kmsg` (tail -f stdio-buffers to a
+  pipe and loses everything on hang).
 
 ## Worklog (append-only, newest last)
 
@@ -65,3 +69,15 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   (encoder.c/h: amvenc_pow/amvenc_stg/proctime/loopgap traces) + .gitignore *.cmd.
   Review found pr_info inside avc_poweron spin_lock_irqsave = self-hang candidate.
   Next: after power cycle, BISECT clean-23d5508 build vs instrumented before any more P work.
+- 2026-12-09 08:40 — BISECT (post power-cycle, board up 43 min, healthy): clean 23d5508 ko
+  built via git worktree ~/Code/gxl-venc-bisect + podman ro-mount recipe → smoke PASS
+  (30f 640x480, 285 KB, PSNR 47.4 dB YUV-domain, board survived). Bench exonerated.
+  Fixed layer 1 (spinlock printks → ktime stamps, print post-unlock) + rebuilt → STILL HUNG
+  on smoke (watchdog recovered). Found layer 2: pr_info("amvenc_isr: enter") inside enc_isr
+  hard-IRQ handler — removed → rebuilt → STILL HUNG. Re-confirmed bench with clean ko #2:
+  PASS again minutes later. Conclusion: ANY hot-path console printk hangs this SoC during
+  encode. Redesigned instrumentation as trc() ring buffer + rmmod dump (zero console I/O in
+  encode path) → smoke PASS + full trace. FIRST P DATA: sc=178ms median vs hw=8ms — stall is
+  in amvenc_avc_start_cmd need_reset path, prime suspect amvenc_stop() IMEM-DMA busy spin
+  (timeout jiffies+HZ = 1 s). trace-2026-12-09-smoke.txt committed. Board left clean
+  (module rmmod'd) for HEVC work. Next tick: sub-stamps inside need_reset block, then fix.
