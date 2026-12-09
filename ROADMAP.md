@@ -69,6 +69,8 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       rounding silently drops frames from source slices → phantom "pipeline delay"
       (a bogus -3 shift peak cost a full forensics round; head/mid/tail re-check
       proved the stream perfectly 1:1).
+- [x] **RC-long — long-run undershoot refinement**: DONE 2026-12-09 17:40 (was the
+      open follow-up above): 3 s integral window fix, 240 s now 0.812x (was 0.655x).
 
 User is unreachable ("I can't attend anything. Just get it to work."). So: ZERO questions,
 ZERO approval requests — decide autonomously within the safety rules and keep working.
@@ -76,7 +78,32 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 16:55) — P/RC/S/C/R green; **S_FMT oversize-reject fix DONE — all queued work closed**
+## Current position (2026-12-09 17:40) — **RC long-run undershoot FIXED — all follow-ups closed except user-decision items**
+
+- **RC REFINEMENT DONE (this tick):** root cause of the 0.655x @ 240 s
+  undershoot: `vbue` was clamped at ±4 frames of drift → saturates
+  instantly on static content, QP pins at qp_max and never recovers.
+  Integral window widened to 3 s of drift (threshold ±0.75 s for the
+  ±1 QP kick), vbue promoted to long (overflow-safe at extreme
+  timeperframe). MEASURED on-board: testsrc 1080p@4M 60 s **0.809x**
+  (old ko 0.810x — neutral short), 240 s **0.812x / 3250 kbps** (old
+  0.655x) — duration dependence ELIMINATED, stable ~0.81x at every
+  length, all inside ±25 %. Spot matrix: testsrc@1M 1.022x,
+  testsrc2@8M 0.976x. Mid-stream PSNR 65.5 dB (≥47 gate). Mini
+  S-matrix 3×(rmmod+insmod+300f): 300/300 frames every run, zero
+  hangs. Commit ccefeea, ko md5 576f1714. NOTE: run-to-run output size
+  jitters ±300 B (0.008 %) — pre-existing (soak segs differed too),
+  not a regression.
+- Encoder fully working on 7.2: 34.8 fps sustained 1080p, RC ±25 %
+  stable across durations, S-matrix ×2 + 39m49s/57,600-frame soak zero
+  hangs, checkpatch-clean, README final. Repo main = ccefeea.
+- Board left: new RC ko loaded (refcount 0), /tmp wiped.
+- **NO QUEUED STEPS LEFT.** Remaining user-decision follow-ups: upstream
+  posting of the series; 6.18 runtime validation (needs meson_vdec
+  coexistence fix first); GStreamer v4l2h264enc smoke;
+  -Wmissing-prototypes vendor cleanup.
+
+## Previous position (2026-12-09 16:55) — P/RC/S/C/R green; **S_FMT oversize-reject fix DONE — all queued work closed**
 
 - **S_FMT FIX DONE (this tick):** `venc_s_fmt_out` now returns `-EINVAL` for
   any request above 1920x1088 (ALIGN-to-2 checked before clamp); TRY_FMT
@@ -351,3 +378,13 @@ folded-garbage 1088p streams; 1080p regression 300/300 frames in 8.51 s (35.2 fp
 wall), IDR PSNR 48.6 dB. README limitation updated. All P/RC/S/C/R + queued fixes
 now closed — remaining items are user decisions (upstream posting, 6.18 validation,
 RC long-run refinement, GStreamer smoke, -Wmissing-prototypes cleanup).
+- 2026-12-09 17:40 — **RC long-run undershoot FIXED (last technical follow-up closed).**
+Diagnosis: vbue integral clamp at ±4 frames saturates on static content → QP pins at
+qp_max, undershoot grows with duration (0.655x @240s). Fix: 3s drift window + ±0.75s
+threshold, vbue→long (overflow-safe). A/B on-board: old ko 60s 0.810x / new 60s 0.809x
+(neutral short), new 240s **0.812x / 3250 kbps** vs old 0.655x — duration dependence
+gone. Spot matrix 1M 1.022x / 8M 0.976x, mid PSNR 65.5 dB, mini S-matrix 3×(reload+300f)
+300/300 zero hangs. One self-inflicted false alarm: PSNR 16.5 dB first read was MY trim
+index bug (frames 30-34 vs 3600-3604), re-check clean. Cached h264enc-tools image lacked
+pahole — apt dwarves in-container fixes BTF step. Commit ccefeea pushed (forgejo needs
+extraHeader auth). Board left: new ko loaded, /tmp wiped.
