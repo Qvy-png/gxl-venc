@@ -1,61 +1,119 @@
-# gxl-venc — HCodec H.264 encoder port for Amlogic GXL (S905W wall panel)
+# gxl-venc — HCodec H.264 encoder port for Amlogic GXL (S905W)
 
-Goal: hardware H.264 encoding on meson-gxlx2 (S905W, 1 GB) mainline Linux via
-the Amlogic **HCodec** block (in-house AVC encoder, CAVLC, 1080p-class,
-IRQ SPI 45 "mailbox_2"). Not the Hantro H1 — that path is RK3399 only.
+Hardware H.264 encoding on meson-gxlx2 (S905W, 1 GB RAM) mainline Linux via the
+Amlogic **HCodec** block (in-house AVC encoder, CAVLC, 1080p-class, IRQ SPI 45
+"mailbox_2"). Not the Hantro H1 — that path is RK3399 only. No HEVC encode
+exists on GXL (WAVE420L is SM1+ only).
 
-Target kernel for this work: **6.18.66-current-meson64** (board extlinux `l1`),
-per user directive — the 7.2-edge kernel stays reserved for the HEVC decoder
-bring-up. Encoder is a pure out-of-tree module.
+Target kernel: **7.2.15-edge-meson64** (board extlinux `l0`, shared with the
+HEVC decoder work). The module also builds against 6.18.66 (dual-kernel
+version gates in `venc_v4l2.c`); it has only ever *run* on 7.2 — first insmod
+on stock 6.18 hard-hung the board (suspect in-tree `meson_vdec` auto-binding
+the same `gx-vdec` DT node / DOS clock domain).
 
-## Status (2026-12-06)
+## Status: DONE (2026-12-09) — P / RC / S / C / R all green
 
-- ✅ **Phase 0 PASSED — the HCodec block exists on this S905W and answers.**
-  Probe read live reset-state values from DOS+0x4000 and a field-masked RW
-  register (write-test `5a5a00f0` → read `005a00f0`).
-- ✅ **GXL power-on recipe cracked** (vendor/SM1 order hard-hangs the CBUS):
-  1. `AO PWR_CNTL0(0x10) &= ~0x18`
-  2. `AO GEN_PWR_SLEEP0(0xe8) &= ~0x3`   (HCODEC sleep [1:0])
-  3. `AO GEN_PWR_ISO0(0xec) &= ~0x30`    (HCODEC iso [5:4]) — **before the clock!**
-  4. `HHI_VDEC_CLK_CNTL(0x1e0)`: mux=fclk_div3 (bit25), gate (bit24)  [HDEC_L6]
-  5. `DOS_SW_RESET1` pulse → `DOS_GCLK_EN0` bits[26:12]=0x7fff → `DOS_MEM_PD_HCODEC=0`
-  6. `DOS_GEN_CTRL0` toggle
-  Enabling the hcodec clock while the block is asleep/isolated = instant bus
-  hang (watchdog may not recover — cost a power cycle).
-- ✅ **Port builds clean** (`venc-h264-gxl/`, vermagic 6.18.66-current-meson64):
-  vendor `encoder.c` + V4L2 m2m wrapper imported from
-  [ray38080289/meson-sm1-codecs](https://github.com/ray38080289/meson-sm1-codecs)
-  (MIT/GPL-2.0), with `compat.c/h` rewritten for GX and `avc_poweron` reordered
-  to the recipe above. Only other delta: `v4l2_m2m_buf_copy_metadata(src,dst,true)`.
-- ✅ Firmware `gxl_h264_enc.bin` (24576 B, md5 548df082…) extracted from the
-  vendor image KCAP pack (`tvbox-extract/vendor.ext4:/lib/firmware/video/h264_enc.bin`).
-- ✅ **FIRST HW ENCODE (2026-12-08)**: module insmods on 7.2.15-edge alongside meson_vdec,
-  ffmpeg `h264_v4l2m2m` encoded 30×640×480 NV12 @2M → valid Annex-B, PSNR avg **47.7 dB**
-  (near-lossless round-trip). Artifacts: /tmp/enc-smoke/.
-- ▶ **Next steps**: low-overhead fps bench via /dev/amvenc_avc CLI path (ffmpeg path is CPU-bound at ~3.5-4.5 fps flat across resolutions — harness limit, not HCodec); rate-control fix (-b:v overshoot: 5.6× at 1M, 1.17× at 8M — wrapper CBR is QP-driven); stronger HCODEC reset in power-on (wedge recovery); GStreamer `v4l2h264enc`; upstream RFC.
-- 📊 **Bench 2026-12-08 (ffmpeg lavfi path)**: 480p30 4.5fps · 720p60 4.1fps · 1080p30 3.5fps · 1080p60 3.3fps (600/600 frames, no hang). Bitrate accuracy 1.17× at 8M target. Artifacts /tmp/final-*.mp4.
+| Area | Result |
+|---|---|
+| **Throughput** | **34.8 fps sustained 1080p** (300f in 8.629 s, ffprobe-verified), 36.4 fps encoder-only (file input), **122 fps** at 640×480. Raw HW per-frame time 19–24 ms (~45 fps ceiling at the fixed fclk_div3 clock). |
+| **Rate control** | Proportional + leaky-bucket integral (QP-driven loop in the wrapper — the HW has no RC canvas). Actual/target ratio **0.81–1.06** across a content×bitrate matrix. |
+| **Quality** | Tail PSNR **47.9–65.4 dB** @ 4 M/testsrc (spot 59.3 dB); 47.4 dB at 640×480. RC ramps from a cold start over ~28 frames. |
+| **Stability** | S-matrix ×2 (incl. final style ko): 5×(rmmod+insmod+300f 1080p) all 300/300 frames, bit-identical 6 957 619 B output every run, zero hangs/wedges; 5 extra reload cycles clean. 30-min continuous 1080p soak: see `ROADMAP.md` worklog. |
+| **Code** | checkpatch-clean: 0 errors, 7 accepted warnings (4× intentional `LINUX_VERSION_CODE` dual-kernel gates + 3 paired constant comparisons). |
 
+### Key root-cause findings (the hard-won parts)
+
+1. **The 3.3–4.5 fps ceiling was a wrong clock gate.** Enabling
+   `HHI_MPEG_CLK_CNTL` (the SM1 "dos clk" stand-in ported verbatim) stalls
+   *every* access to the whole `0xc8820000` DOS window at ~650 µs on GXL —
+   interconnect timeout path, wrong mux value. HCODEC never needed it:
+   `skip_mpeg_gate` (default on, commit 31639d3) collapsed register access to
+   0–1 µs and per-frame software cost to ~0 ms. Never reuse the SM1 compat
+   offset 0xa4 on GX — it is not a clock register there and the write
+   bus-hangs the SoC.
+2. **GXL power-on order differs from SM1** (vendor order hard-hangs):
+   AO `PWR_CNTL0(0x10) &= ~0x18` → `GEN_PWR_SLEEP0(0xe8) &= ~0x3` →
+   `GEN_PWR_ISO0(0xec) &= ~0x30` → **then** `HHI_VDEC_CLK_CNTL` (byte 0x1e0
+   in the mainline hhi window; HDEC_L6 = mux fclk_div3 | gate) →
+   `DOS_SW_RESET1` pulse → `DOS_GCLK_EN0[26:12]=0x7fff` →
+   `DOS_MEM_PD_HCODEC=0` → `GEN_CTRL0` toggle. Clocking while asleep/isolated
+   = instant CBUS hang.
+3. **Any console printk in the encode hot path hard-hangs this S905W**
+   (bisect-proven, even process-context `pr_info` between submissions).
+   Instrumentation must use a ring buffer dumped at rmmod (`perf-instrument`
+   branch).
+4. **Completion IRQ must be requested at manager init**, not in the vendor
+   misc-device instance path the V4L2 wrapper never reaches.
+
+## Usage
+
+```bash
+# build (podman, against a full kernel tree mounted read-only — see skill)
+make -C <kdir> ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- M=$PWD/venc-h264-gxl modules
+# deploy: ko + gxl_h264_enc.bin -> /lib/firmware/meson/venc + insmod
+./deploy-enc.sh 192.168.1.174
+```
+
+ffmpeg (V4L2 m2m at `/dev/video1`):
+
+```bash
+ffmpeg -f lavfi -i "testsrc=size=1920x1080:rate=30" \
+  -c:v h264_v4l2m2m -b:v 4M -r 30 -pix_fmt nv12 out.h264
+```
+
+Pitfalls that bite:
+* `-pix_fmt nv12` is **required** — lavfi's yuv420p auto-negotiates NM12
+  (mplane), which the port rejects.
+* Match `-framerate`/`rate` on the input to `-r` on the output — rawvideo
+  defaults to 25 fps and ffmpeg silently duplicates frames into the encoder.
+* PSNR must be computed planar-vs-planar (NV12 UV is interleaved; reading an
+  NV12 file as I420 scrambles chroma → bogus ~12 dB).
+* Do **not** run encoder and HEVC decoder tests concurrently on the same board
+  — they share the DOS clock/reset domain.
+
+## Known limitations
+
+* **CAVLC only.** The GXL ucode blob (`gxl_h264_enc.bin`) is CAVLC; the CABAC
+  blob (`ga_h264_enc_cabac.bin`) is G12A+ hardware. `UCODE_MODE_FULL`
+  requests are gated down to the GXL blob on this SoC.
+* **No HEVC encode on GXL** (WAVE420L is SM1+).
+* **QP-floor/ceiling content limits:** out-of-range bitrate targets pin at
+  QP10/QP51 (testsrc tops out ~3.3 Mbps, testsrc2 floors ~5.5 Mbps) — no
+  QP-based RC can beat the physics; the acceptance matrix pairs content to
+  target.
+* **HCODEC wedge recovery needs a full power discharge.** A failed exotic-format
+  encode can wedge the block (every command returns hw-status -EIO at all
+  resolutions); rmmod/insmod and even a warm reboot do NOT recover — the block
+  sits in the always-on domain (unplug 30–60 s). Port gap for upstream:
+  `avc_poweron`'s `DOS_SW_RESET1` pulse is insufficient after a wedged ucode.
+* **6.18 runtime unvalidated** (builds clean; first insmod hard-hung — see
+  status note). Pre-existing `-Wmissing-prototypes` vendor gaps on 6.18
+  builds: upstream cleanup item.
+* ~45 fps raw-HW ceiling at the fixed HDEC_L6 (fclk_div3) clock — clock raises
+  are off-limits by user policy (stability over speed); the remaining
+  35→45 fps software-pipeline gap is unexploited.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `venc-h264-gxl/` | the ported encoder module (`make KDIR=<6.18 tree>`; build recipe in skill) |
-| `probe/` | Phase-0 register probe (`hcodec_probe.c`, params: `do_init stop_at clk_mode order_ao_first skip_hc skip_wtest`) |
-| `ladder.sh`, `variants.sh`, `onestep.sh` | hang-bisect automation (re-pushes ko each round — /tmp is tmpfs!) |
-| `deploy-enc.sh` | push ko + firmware + insmod + device check |
-| `gxl_h264_enc.bin` | HCodec ucode (from vendor image; installs to `/lib/firmware/meson/venc/`) |
+| `venc-h264-gxl/` | the ported module: vendor `encoder.c` + V4L2 m2m wrapper (`venc_v4l2.c`) from [ray38080289/meson-sm1-codecs](https://github.com/ray38080289/meson-sm1-codecs) (MIT/GPL-2.0), `compat.c/h` rewritten for GX |
+| `venc-h264-gxl/venc.c` | raw NV12 stdin → Annex-B stdout CLI over `/dev/amvenc_avc` (static aarch64 build: `venc-aarch64`) |
+| `probe/` | Phase-0 register probe (`hcodec_probe.c`, params: `do_init stop_at clk_mode order_ao_first skip_hc skip_wtest`) + `ladder.sh` hang-bisect automation |
+| `deploy-enc.sh`, `variants.sh`, `soak-30min.sh` | deploy, param-matrix runner, endurance soak |
+| `gxl_h264_enc.bin` | HCodec ucode (24 576 B, md5 548df082…, from vendor image KCAP pack) → `/lib/firmware/meson/venc/` |
 | `vendor_encoder_4.9.c`, `*.h` | ground-truth vendor sources (osmc/vero3-linux amlogic-4.9) |
 | `live.dtb` | board mainline DTB snapshot |
+| `ROADMAP.md` | task list, completion criteria, full dated worklog |
 
 ## Board facts
 
-- aml-p295-test: wired `192.168.1.174` / wifi `.178` (warm reboots migrate!),
-  user `qvy` (pw `q`, sudo), deploy key `deploy_key` (gitignored).
-- extlinux: `l0`=7.2.15-edge (decoder), `l1`=6.18.66-current (encoder).
-- CMA 256 MB (191 free) — ample for 1080p NV12 pools.
-- Watchdog 60 s via customize-image, but a CBUS stall during insmod can kill
-  the petting thread → hard freeze → power cycle needed.
+- aml-p295-test: wired `192.168.1.174` / wifi `.178` (warm reboots can stall
+  the PHY — try the other interface), user `qvy` (pw `q`, sudo), deploy key
+  `deploy_key` (gitignored). CMA 256 MB — ample for 1080p NV12 pools.
+- systemd holds `/dev/watchdog0` (RuntimeWatchdog=1 min) — kernel hangs
+  auto-recover; userspace stalls recover via UART SysRq s+b. A CBUS stall can
+  still kill the petting path → power cycle as last resort.
 
-Deep background, register traps and the build loop: Hermes skill
+Deep background, register traps and the build/debug loop: Hermes skill
 `gxl-hcodec-enc-port` (+ `v4l2-vpu-benchmarking` for the decoder side).
