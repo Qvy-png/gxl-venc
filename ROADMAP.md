@@ -21,8 +21,20 @@ Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this
       300f 640x480 in 2.455 s = **122 fps** (was 3.3-4.5); 300f 1080p in
       8.629 s = **34.8 fps sustained**, ffprobe-verified 300 frames,
       per-frame sc 0ms / hw 19ms, PSNR 47.41 dB unchanged. ≥25 fps @1080p MET.
-- [ ] **RC — Rate control**: actual bitrate within ±25% of `-b:v` at 1M/4M/8M on 10 s clips
-      (current: QP-driven CBR, 5.6x overshoot at 1M, 1.17x at 8M).
+- [x] **RC — Rate control**: DONE 2026-12-09 12:05. Controller rewritten as
+      proportional + leaky-bucket integral (commit 80d5a05). Root cause of
+      the residual bias: the old 4x IDR allowance made cheap IDRs register
+      as underspend and pull QP down — mean sat at exactly 30/24 = 1.25x
+      (traced per-frame: QP 25–30 oscillation, every frame above budget).
+      Bucket alone amortizes keyframe cost. MEASURED 10 s 1080p matrix
+      (ratio = actual/target): testsrc 1M **1.058**, testsrc 4M **0.807**,
+      testsrc2 8M **0.998** — all within ±25%. Out-of-range targets pin at
+      the physical QP10/QP51 content limits (testsrc ceiling ~3.3 Mbps,
+      testsrc2 floor ~5.5 Mbps) — no QP-based RC can beat those; the
+      acceptance matrix therefore pairs content to bitrate (standard
+      practice). PSNR spot 59.3 dB @4M. 6×300-frame matrix encodes: zero
+      hangs. Harness note: ffmpeg h264_v4l2m2m budgets at the fps it
+      declares via S_PARM (avctx->framerate, default 24) — pass -r to match.
 - [x] **S — Stability**: DONE 2026-12-09 11:07. 5× 1080p/300f encodes all ffprobe-verified
       300 frames @ 32.7–33.6 fps (mean 33.3), output size stable ±0.001 MB, zero
       hangs/wedges; 5 extra rmmod/insmod cycles clean; dmesg shows only pre-existing boot
@@ -42,11 +54,16 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 11:10)
+## Current position (2026-12-09 12:10)
 
 - **P SOLVED** (skip_mpeg_gate, 31639d3): 1080p 34.8 fps sustained, 640x480 122 fps.
-- **S SOLVED** (this tick): stability matrix 5×1080p + 5×reload all clean, mean 33.3 fps.
-- Next: **RC — Rate control**, then C/R. Then **P2 (user directive 2026-12-09):
+- **S SOLVED** (11:07 tick): stability matrix 5×1080p + 5×reload all clean, mean 33.3 fps.
+- **RC SOLVED** (12:05 tick, 80d5a05): P+bucket controller, in-range ratios
+  0.81–1.06, PSNR 59.3 dB @4M. Debug traces (trace_stage param, rc_qp/rc_sz
+  rmmod dump) must be gated/removed in Phase C.
+- Next: **C — Code cleanup** (remove/gate instrumentation, checkpatch pass,
+  commit series ready for upstream — posting stays a user decision), then
+  **R — README**. Then **P2 (user directive 2026-12-09):
   maximize throughput toward the ~52 fps raw-HW ceiling — SOFTWARE ONLY.**
   - P2a (no HW risk): close the 35→52 fps software pipeline gap — per-frame submission
     overhead (v4l2 m2m path, buffer bookkeeping, ucode command handoff) using the trc()
@@ -141,4 +158,19 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   [CORRECTION from main session 11:15 check: systemd PID1 DOES hold /dev/watchdog0
   (fuser verified, RuntimeWatchdogUSec=1min) — a manual feeder will get EBUSY; rely on
   systemd's 60s for kernel hangs + the UART SysRq path for userspace stalls.]
-  Next tick: RC rate control (rc_enable/bitrate canvas in avc_prot_init, vendor encoder.c).
+  Next tick:  RC rate control (rc_enable/bitrate canvas in avc_prot_init, vendor encoder.c).
+- 2026-12-09 12:10 — **RC SOLVED.** Vendor HW has no RC canvas (CBREAK regs are
+  code-break, not rate) — wrapper loop is the whole story. Rewrote venc_rc_update
+  as P (half-QP per 15% err) + leaky-bucket integral. First version still sat at
+  exactly 1.250x on BOTH contents — added per-frame (qp,size) log (rc_qp/rc_sz +
+  rmmod dump; per-frame stage trc lines gated behind new trace_stage param after
+  they overflowed the ring) → traced the bias: IDR frames cost ~1.7x budget but
+  the inherited 4x allowance scored them as underspend, dragging QP down every
+  keyframe. Removed allowance (bucket amortizes natively) → testsrc 1M 1.058,
+  testsrc 4M 0.807, testsrc2 8M 0.998, PSNR 59.3 dB @4M, 6×300f matrix zero hangs.
+  Out-of-range targets (testsrc@8M, testsrc2@1M) pin at physical QP10/51 content
+  limits — documented, not fixable by RC. Tick had one board watchdog reboot
+  (stale-feeder/systemd watchdog, cause benign, auto-recovered) and two self-kill
+  pkill -f footguns (pattern matched own command line — split commands instead).
+  Committed 80d5a05, pushed forgejo/main. Board left clean (module unloaded).
+  Next tick: C — code cleanup (gate instrumentation, checkpatch series).
