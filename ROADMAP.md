@@ -76,15 +76,28 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 15:55) — **PROJECT COMPLETE: P/RC/S/C/R all green**
+## Current position (2026-12-09 16:40) — P/RC/S/C/R green; **>1080p claim REFUTED, S_FMT reject fix queued**
 
+- **NEW (this tick): the main-session ">1080p encodes without hang" probe is
+  NOT pixel-valid.** Verified by decode-back: both fb_1440p.mp4 and fb_4k.mp4
+  are coded **1920x1088** (silent driver clamp), frame counts 1:1 (120/120,
+  60/60), but content is sheared garbage (PSNR 10.3 dB vs the faithful
+  reference = testsrc2 scaled to the negotiated size; visually confirmed —
+  diagonal fold artifacts). Mechanism: `venc_try_fmt_out` clamps to MAX_W/MAX_H
+  and S_FMT returns the clamped format, but ffmpeg's h264_v4l2m2m keeps avctx
+  at the requested size and feeds oversized buffers; driver encodes with the
+  clamped stride → fold. The 4K "undersized bitrate" was this, not RC.
+- Encoder max stays **1080p-class** (matches datasheet). README limitation
+  added. **NEXT STEP (queued, in-scope correctness fix):** reject oversize
+  with -EINVAL in `venc_s_fmt_out` (TRY_FMT keeps clamping), rebuild, deploy,
+  verify 4K request now fails loudly + 1080p path unaffected (smoke), commit.
 - Encoder fully working on 7.2: 34.8 fps sustained 1080p, RC ±25 % on the
   acceptance matrix, S-matrix ×2 + 39m49s/57,600-frame soak zero hangs,
-  checkpatch-clean, README final. Repo main = 0dda4c4 (style ko md5 5e6105a0,
-  reproducible build re-verified this tick).
+  checkpatch-clean, README final. Repo main = e0fec78 (style ko md5 5e6105a0,
+  reproducible build re-verified).
 - Board left clean: module rmmod'd, /tmp wiped, soak log kept at ~/soak.log (SD).
-- **This loop has no remaining roadmap work.** Suggested follow-ups (user
-  decisions, do NOT self-assign): upstream posting of the series; 6.18 runtime
+- **One queued step: the S_FMT oversize-reject fix above** (correctness, not a
+  user decision). Remaining user-decision follow-ups: upstream posting of the series; 6.18 runtime
   validation (needs meson_vdec coexistence fix first); long-run RC undershoot
   refinement (0.655x @ 240 s vs 0.807x @ 10 s); GStreamer v4l2h264enc smoke;
   -Wmissing-prototypes vendor cleanup.
@@ -328,3 +341,4 @@ Next tick: R (README) + 30-min soak on style ko.
   no /usr/bin/time on board (use date+%s.%N + ffmpeg -benchmark); psnr parse failed
   (empty) — rerun with corrected grep. Paper spec: S905W datasheet claims H.264
   encode up to 1080p60 + JPEG encode (JPEG path NOT in our port).
+- 2026-12-09 16:40 — **>1080p CLAIM REFUTED (verification of main-session probe).** Decode-back of fb_1440p/fb_4k: both coded 1920x1088 (silent S_FMT clamp), 1:1 frame counts, but pixel-garbage — PSNR 10.3 dB vs faithful reference (testsrc2 scaled to negotiated size), visually sheared/folded. Mechanism: ffmpeg h264_v4l2m2m ignores the clamped S_FMT return and feeds oversized buffers; driver encodes with clamped stride -> fold. 4K "undersized bitrate" was this, not RC. Encoder max = 1080p-class (datasheet-consistent). README limitation added; next step queued: reject oversize with -EINVAL in venc_s_fmt_out. Board cleaned (module rmmod, /tmp 1%, main-session logs kept).
