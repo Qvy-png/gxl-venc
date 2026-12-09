@@ -78,7 +78,26 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 00:20) — **POST-POWER-DISCHARGE VERIFICATION PASS — shipped state confirmed after the 22:52 hang + physical cycle; ALL WORK STILL CLOSED**
+## Current position (2026-12-10 00:45) — **P2c SIDE QUEST (4) CLOSED with evidence — last open protocol item gone; ALL WORK CLOSED**
+
+- **txl ucode side quest resolved OFFLINE (zero board risk):** parsed the KCAP pack
+  (vendor.ext4:/lib/firmware/video/h264_enc.bin, md5 da048cee = gxl_h264_enc_vendor.bin)
+  with the get-firmware.py pack_entries format. Verdict:
+  (1) `txl_h264_enc_cavlc.bin` and `gxl_h264_enc.bin` differ in ONLY 18 bytes, ALL
+  inside the 512 B header (name string + cpu tag) — the microcode BODY is
+  byte-identical. There is no "faster txl ucode"; the side quest is a NO-OP by proof.
+  (2) `ga_h264_enc_cabac.bin` differs in 8008 body bytes (real CABAC build) but GXL
+  HCODEC has no CABAC entropy path (vendor gates UCODE_MODE_FULL to G12A+; our port
+  is CAVLC-only) — not applicable.
+  (3) Provenance check: shipped gxl_h264_enc.bin (24576 B) == pack gxl entry minus
+  its 512 B header, byte-exact.
+- Board at tick start: up 1h19m (same boot as prev tick — no spontaneous reboot),
+  ko staged /tmp/amvenc_avc_gxl.ko, amvenc_avc_gxl + meson_vdec loaded, healthy.
+- **NO QUEUED STEPS — every ROADMAP + P2c protocol item (incl. side quest) is now
+  closed.** Remaining = user-decision follow-ups only (upstream posting; 6.18
+  validation).
+
+## Previous position (2026-12-10 00:20) — **POST-POWER-DISCHARGE VERIFICATION PASS — shipped state confirmed after the 22:52 hang + physical cycle; ALL WORK STILL CLOSED**
 
 - Board back (user power cycle ~23:19; up 57 min at tick start). Verified shipped
   state: ko 429fbbad md5-match loaded (staged by 23:59 tick), perf_profile=0, all
@@ -659,3 +678,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 22:45 — **P2c(3) soak gate: P2+P3 zero-loss PASS; P0 baseline lost to board hang.** 9000f testsrc2 1080p@4M, mid-window(4000-4019) PSNR: P2 49.6fps/4985kbps(1.246x)/26.71dB, P3 60.2fps/3997kbps(0.999x)/27.30dB — P3 dominates P2 (faster, equal quality, RC on-target). P0 encode 42.4fps (reproducible vs main-session 42.5) but board HARD-HUNG during ffprobe phase (encoder idle): eth+wifi+UART+SysRq all dead, systemd watchdog did NOT fire -> physical power cycle required, next tick re-runs P0 window baseline. Prev-tick error corrected: knobs were left at P3, not P0 (root-owned sysfs, silent restore failure) — all runs this tick sudo-set + readback-verified. Harness: rawvideo out needs -f rawvideo; soak scripts in scratch (soak-p2p3.sh, soak-p0run.sh).
 - 2026-12-09 23:20 — **BOARD STILL DEAD — offline prep tick.** Full liveness re-check: .178/.174 no ARP, both UART ports silent (no boot traffic, no echo) — the 22:52 hard hang persists, watchdog never fired. RP2040 power-button rig investigated for remote recovery: it is wired to the Helios64 NAS, NOT p295 — unusable here. **User action needed: unplug p295 power 30-60 s.** Offline work completed instead: ko 429fbbad + soak scripts staging verified; README "Performance profiles" section drafted (P0-P3 sweep + soak table, knob-restore pitfall, content-dependence guidance) and stale ~45 fps ceiling limitation rewritten (60.2 fps @ P3 proven). Only P0 same-window soak PSNR cell pending board recovery.
 - 2026-12-10 00:20 — **POST-DISCHARGE VERIFICATION PASS.** Board back after user power cycle (22:52 hang was encoder-free). ko 429fbbad md5-verified loaded, knobs P0 readback. Smoke 300f 1080p@4M: 300/300, 4,004,945 B (0.80x, ±4 B vs 19:00 run = deterministic), wall 14.6 s, zero hangs, dmesg clean. /tmp cleaned. No queued steps — user-decision follow-ups only (upstream posting, 6.18 validation).
+- 2026-12-10 00:45 — **P2c SIDE QUEST (4) CLOSED — last open protocol item.** Offline KCAP-pack analysis (debugfs on vendor.ext4, no board touch): txl_h264_enc_cavlc microcode body is BYTE-IDENTICAL to gxl_h264_enc (all 18 diff bytes inside the 512 B header) — no ucode speed headroom exists; ga_h264_enc_cabac differs 8008 body bytes but needs CABAC (no GXL path). Shipped blob provenance verified (pack entry minus header). Board healthy (up 1h19m, same boot, ko staged). NO QUEUED STEPS — everything closed; remaining items are user decisions only.
