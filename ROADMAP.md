@@ -78,7 +78,33 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 19:55) — **COLD-RESUME HEALTH CHECK PASS — shipped state confirmed stable**
+## Current position (2026-12-09 20:15) — **P2c step (1) DONE — vendor ME parameter map complete**
+
+- **P2c(1) DONE (this tick, user priority override):** every `codec_reg_write`
+  in the vendor GXL `encoder.ko` parsed out of `encoder.dis` with a
+  register-simulator (avc_prot_init 102 calls, start_cmd, ie_me_parameter,
+  convert_request) and cross-checked against vendor source + our port.
+  Full map: `docs/p2c-me-param-map.md`. Headlines:
+  - Our port is **value-identical to the vendor** on the whole ME surface
+    (`avc_prot_init` diff = 0 lines). No hidden vendor tuning we are missing.
+  - No search-range register exists — ME effort = ucode + SAD-threshold/MV-merge/
+    V3-skip registers. Single reference (IE_REF_SEL=0). Sub-pel is ucode-internal.
+  - GXL gating: GXTVBB(0x20)<GXL(0x21) → V3 MV_SAD_TABLE/IPRED/CBR blocks ACTIVE,
+    InitEncodeWeight zeroes me_f_skip_*/me_mv_weight_* on GXL; TXL V5 block NOT.
+  - **The vendor's live tuning interface already exists in our port**:
+    `/sys/module/amvenc_avc_gxl/parameters/me_*` (0664, re-read every frame;
+    insmod-time values get overwritten by InitEncodeWeight — write AFTER load).
+  - Vendor defaults pinned by our wrapper (no ADJUSTED_QP_FLAG deltas):
+    ME_WEIGHT 0x520, I4 0x655, I16 0x560; ADV_MV 8x8=0x240/4x4x4=0x3000;
+    SAD_ENOUGH_01=0x4000/23=0x20011; MV_MERGE 0xFF4AB080; V3_SKIP_CONTROL 0x98060010.
+- **NEXT: P2c(2)** — add `perf_profile` module param (0 = vendor defaults)
+  overriding the ranked knobs from the map doc (SAD_ENOUGH first — already
+  globals, zero risk), then P2c(3) sweep matrix: fps/PSNR/kbps per level on the
+  300f 1080p bench, best-2 → 9000f soak gate (zero-loss, PSNR ≥ 40).
+- Board untouched this tick (offline analysis only); ko ffed6be7 still loaded,
+  main was 445a121.
+
+## Previous position (2026-12-09 19:55) — **COLD-RESUME HEALTH CHECK PASS — shipped state confirmed stable**
 
 - **VERIFICATION TICK (this tick):** no queued steps; ran a cold-resume regression
   after ~10 min idle. Board healthy (up 5h41m, load 0.10 post-run, 467 MB free),
@@ -467,3 +493,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 19:00 — **GStreamer smoke DONE + real bug fixed (9f2d85d).** v4l2h264enc SIGSEGV'd deterministically at 1080p (worked at 640x480). Forensics: gdb showed crash in an ORC UV-interleave kernel with dest = exactly the end of a 2,088,960 B /dev/video1 mmap; gst debug showed it negotiated NV12M (plane0 2,088,960 + plane1 1,044,480); gstv4l2bufferpool copy_buffer maps dest with the contiguous caps_info -> UV at w*h inside plane0 overruns by 15,360 B into the guard page. Fix: drop NV12M/NV21M from venc_formats (HW reads contiguous NV12 anyway). Verified: gst 300f 1080p@4M 300/300 coded 1920x1088 4.36 Mbps (1.09x) 11.3 s wall; PSNR head 52.95 dB bit-identical to ffmpeg path, tail 63.4 dB; SMPTE-bars run 27-37 dB = content, not defect (cross-check vs ffmpeg same-content). ffmpeg regression clean; encoder-only 39.8 fps (no regression; full-pipeline wall fps down to ~21 = render-side bench degradation after 4.8 h uptime, HW path proven unaffected). gst gotchas recorded in skill. Board: ko dc8be149 loaded, /tmp cleaned.
 - 2026-12-09 19:45 — **-Wmissing-prototypes cleanup DONE (last technical follow-up).** 13 vendor functions verified encoder.c-only, made static (445a121). W=1 7.2: 0 missing-prototypes, no new warnings; 6.18 default build now warning-free. ko ffed6be7 deployed: insmod+reload clean, 300f 1080p@4M 300/300, 4,002,774 B (0.80x), PSNR 51.6 dB, zero hangs. Only user-decision items remain (upstream posting, 6.18 runtime validation).
 - 2026-12-09 19:55 — **COLD-RESUME HEALTH CHECK PASS.** No queued steps -> verification tick: board up 5h41m healthy, ko ffed6be7 intact, main==forgejo/main. Smoke 300f 1080p@4M: 300/300 frames, 4,002,770 B (0.80x, deterministic ±4 B vs prior tick), PSNR 51.64 dB, zero hangs, dmesg clean. Shipped state confirmed stable. Only user-decision items remain.
+- 2026-12-09 20:15 — **P2c(1) DONE: vendor ME parameter map.** Parsed all codec_reg_write calls from encoder.dis (register-sim over avc_prot_init/start_cmd/ie_me_parameter/convert_request), cross-checked vs vendor source + our port (avc_prot_init byte-identical). Answer: our port hardcodes exactly the vendor defaults — weights 0x520/0x655/0x560 (convert_request, disasm-verified), ADV_MV 0xC2403000/0x8080E0, ME merge/sad-enough/range globals, V3 skip block; GXL gating confirmed (GXTVBB< GXL < TXL: V3 active, V5 not, me_f_skip_*/mv_weight zeroed). Key discovery: me_* module params (0664) already exist in our port and are re-read per frame = zero-code live tuning surface (write AFTER insmod — InitEncodeWeight clobbers boot values). No search-range reg exists; single-ref; sub-pel ucode-internal. docs/p2c-me-param-map.md. Board untouched (offline tick). Next: P2c(2) perf_profile param, SAD_ENOUGH sweep first.
