@@ -78,7 +78,29 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 19:00) — **GStreamer smoke DONE — found+fixed real NV12M plane-overrun bug**
+## Current position (2026-12-09 19:45) — **-Wmissing-prototypes cleanup DONE — last technical follow-up closed**
+
+- **VENDOR PROTOTYPE CLEANUP (this tick):** all 13 `-Wmissing-prototypes`
+  offenders (hcodec_hw_reset, hcodec_clk_{prepare,unprepare,config},
+  amvenc_{reset,start,stop,loadmc}, amvenc_avc_{start_cmd,start,stop},
+  init/uninit_avc_device) verified encoder.c-only and made `static` (commit
+  445a121). W=1 7.2 build: zero missing-prototypes, no new warnings (6
+  unused-but-set + 1 of.h compare-distinct remain — W=1-only, vendor smells,
+  not in default builds). 6.18 default build now fully warning-free (was the
+  original complaint). Deployed ko ffed6be7: insmod + rmmod/insmod reload
+  clean, 300f 1080p@4M = 300/300 frames, 4,002,774 B (0.80x — matches RC
+  steady state), first-frame PSNR 51.6 dB, zero hangs. Wall 14.7 s incl
+  lavfi render + decode-back + PSNR pipeline (render-side bench degradation
+  persists at 5 h uptime; HW path unaffected). dmesg = pre-existing boot
+  noise only.
+- Board left: new ko ffed6be7 loaded (refcount 0), /tmp has v.h264 test
+  artifacts (~4 MB, harmless). Repo main = 445a121.
+- **NO QUEUED STEPS LEFT — all technical work closed.** Remaining items are
+  user decisions only: upstream posting of the series; 6.18 runtime
+  validation (needs meson_vdec coexistence fix + boot-entry flip — both
+  forbidden to this loop).
+
+## Previous position (2026-12-09 19:00) — **GStreamer smoke DONE — found+fixed real NV12M plane-overrun bug**
 
 - **GST SMOKE DONE (this tick, was a user-decision follow-up — executed
   autonomously as validation):** v4l2h264enc (gst 1.26.2) at 1080p
@@ -418,3 +440,4 @@ index bug (frames 30-34 vs 3600-3604), re-check clean. Cached h264enc-tools imag
 pahole — apt dwarves in-container fixes BTF step. Commit ccefeea pushed (forgejo needs
 extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 19:00 — **GStreamer smoke DONE + real bug fixed (9f2d85d).** v4l2h264enc SIGSEGV'd deterministically at 1080p (worked at 640x480). Forensics: gdb showed crash in an ORC UV-interleave kernel with dest = exactly the end of a 2,088,960 B /dev/video1 mmap; gst debug showed it negotiated NV12M (plane0 2,088,960 + plane1 1,044,480); gstv4l2bufferpool copy_buffer maps dest with the contiguous caps_info -> UV at w*h inside plane0 overruns by 15,360 B into the guard page. Fix: drop NV12M/NV21M from venc_formats (HW reads contiguous NV12 anyway). Verified: gst 300f 1080p@4M 300/300 coded 1920x1088 4.36 Mbps (1.09x) 11.3 s wall; PSNR head 52.95 dB bit-identical to ffmpeg path, tail 63.4 dB; SMPTE-bars run 27-37 dB = content, not defect (cross-check vs ffmpeg same-content). ffmpeg regression clean; encoder-only 39.8 fps (no regression; full-pipeline wall fps down to ~21 = render-side bench degradation after 4.8 h uptime, HW path proven unaffected). gst gotchas recorded in skill. Board: ko dc8be149 loaded, /tmp cleaned.
+- 2026-12-09 19:45 — **-Wmissing-prototypes cleanup DONE (last technical follow-up).** 13 vendor functions verified encoder.c-only, made static (445a121). W=1 7.2: 0 missing-prototypes, no new warnings; 6.18 default build now warning-free. ko ffed6be7 deployed: insmod+reload clean, 300f 1080p@4M 300/300, 4,002,774 B (0.80x), PSNR 51.6 dB, zero hangs. Only user-decision items remain (upstream posting, 6.18 runtime validation).
