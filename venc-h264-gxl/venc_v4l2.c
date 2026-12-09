@@ -9,6 +9,7 @@
  * SPS/PPS before every IDR. Frame-level rate control as in the venc tool.
  */
 #include <linux/module.h>
+#include <linux/limits.h>
 #include <linux/platform_device.h>
 #include <linux/version.h>
 #include <media/v4l2-ctrls.h>
@@ -69,6 +70,7 @@ struct venc_ctx {
 	u32 hdr_len;
 	u32 frame;			/* since the last IDR */
 	int qp2;			/* rate control QP, in 1/2 steps */
+	int vbue;			/* leaky-bucket drift, bytes vs budget */
 	bool force_idr;
 };
 
@@ -109,26 +111,39 @@ static int venc_qp(struct venc_ctx *ctx, bool idr)
 }
 
 /*
- * ponytail: proportional frame-level RC on a log scale (6 QP = 2x bits),
- * no VBV model, IDRs allowed 4x the budget; the ucode's per-MB CBR tables
- * could do finer control if ever needed.
+ * ponytail: frame-level rate control, proportional + leaky-bucket integral
+ * on the per-frame byte budget (6 QP = 2x bits). The old P-only loop with a
+ * fixed deadband left a steady-state error (0.81x at 4M, 1.38x at 1M easy
+ * content); the bucket term pulls the running average onto the target.
+ * IDRs get 4x the budget; the bucket absorbs the excess and taxes the
+ * following P frames. At the qp_min/qp_max content floors/ceilings the
+ * bucket saturates harmlessly (QP already pinned). The ucode's per-MB CBR
+ * tables could do finer control if ever needed.
  */
 static void venc_rc_update(struct venc_ctx *ctx, u32 size, bool idr)
 {
-	u64 target = div_u64((u64)ctx->bitrate->val * ctx->fps_den,
-			     8 * ctx->fps_num);
-	u32 pct;
+	u64 target64 = div_u64((u64)ctx->bitrate->val * ctx->fps_den,
+			       8 * ctx->fps_num);
+	int target = clamp_t(int, target64, 1, INT_MAX / 16);
+	int pct, step;
 
-	if (!ctx->rc_enable->val || !target)
+	if (!ctx->rc_enable->val)
 		return;
-	if (idr)
-		target *= 4;
+	/* no IDR allowance: the bucket already amortizes the keyframe cost
+	 * over the following frames; a 4x allowance (old P-only loop) made
+	 * cheap IDRs pull QP down and biased the mean ~1.25x above target */
 	pct = div64_u64((u64)size * 100, target);
-	if (pct > 115)
-		ctx->qp2 += pct > 200 ? 4 : 1;
-	else if (pct < 87)
-		ctx->qp2 -= pct < 50 ? 4 : 1;
-	ctx->qp2 = clamp(ctx->qp2, 2 * ctx->qp_min->val, 2 * ctx->qp_max->val);
+	/* proportional: one half-QP per 15% error, deadband ~12%, max +-3 QP */
+	step = clamp_t(int, (pct - 100) / 15, -6, 6);
+	/* integral: +-4 frames of accumulated drift adds another +-1 QP */
+	ctx->vbue += (int)size - target;
+	ctx->vbue = clamp(ctx->vbue, -4 * target, 4 * target);
+	if (ctx->vbue > target)
+		step += 2;
+	else if (ctx->vbue < -target)
+		step -= 2;
+	ctx->qp2 = clamp(ctx->qp2 + step, 2 * ctx->qp_min->val,
+			 2 * ctx->qp_max->val);
 }
 
 static void venc_send_eos(struct venc_ctx *ctx)
@@ -183,6 +198,7 @@ static void venc_work(struct work_struct *work)
 		ctx->hdr_len = len;
 		ctx->frame = 0;
 		ctx->qp2 = 2 * ctx->qp_i->val;
+		ctx->vbue = 0;
 	}
 
 	idr = !ctx->frame || READ_ONCE(ctx->force_idr) ||

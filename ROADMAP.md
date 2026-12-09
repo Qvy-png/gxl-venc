@@ -137,5 +137,8 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   smoke PASS, then full matrix: 5× (rmmod+insmod+300f 1080p) all ENC-OK, ffprobe 300/300
   frames every run, 32.7–33.6 fps (mean 33.3), size 6.114–6.115 MB, +5 reload-only cycles
   clean, zero hangs/wedges, board uptime monotonic through all 10 cycles. systemd-watchdog
-  found INACTIVE — future risky ops must arm the manual feeder (skill pattern). Next tick:
-  RC rate control (rc_enable/bitrate canvas in avc_prot_init, vendor encoder.c).
+  systemd-watchdog found INACTIVE — future risky ops must arm the manual feeder (skill pattern).
+  [CORRECTION from main session 11:15 check: systemd PID1 DOES hold /dev/watchdog0
+  (fuser verified, RuntimeWatchdogUSec=1min) — a manual feeder will get EBUSY; rely on
+  systemd's 60s for kernel hangs + the UART SysRq path for userspace stalls.]
+  Next tick: RC rate control (rc_enable/bitrate canvas in avc_prot_init, vendor encoder.c).

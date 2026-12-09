@@ -107,6 +107,12 @@ static u32 encode_print_level = LOG_ERROR;
  * build passes the same test twice). Stage data is buffered here with zero
  * console I/O and dumped once at module unload (rmmod). */
 #define TRC_SIZE 8192
+static bool trace_stage;	/* per-frame stage lines (off: keeps ring small) */
+/* per-frame (qp, size) log for RC analysis; dumped at rmmod */
+#define RC_TRACE_MAX 1024
+static u8 rc_qp[RC_TRACE_MAX];
+static u32 rc_sz[RC_TRACE_MAX];
+static int rc_n;
 static DEFINE_SPINLOCK(trc_lock);
 static char trc_buf[TRC_SIZE];
 static int trc_len;
@@ -4148,6 +4154,11 @@ s32 avc_k_frame(struct encode_wq_s *wq, bool idr, u32 fmt, u32 y, u32 uv,
 	    wq->output_size > wq->mem.bufspec.bitstream.buf_size)
 		return -EIO;
 	*len = wq->output_size;
+	if (rc_n < RC_TRACE_MAX) {
+		rc_qp[rc_n] = qp;
+		rc_sz[rc_n] = wq->output_size;
+		rc_n++;
+	}
 	*data = phys_to_virt(wq->mem.BitstreamStart);
 	avc_instance_submit(wq, a[0]);
 	return 0;
@@ -4540,7 +4551,8 @@ Again:
 		}
 	}
 	t_end = ktime_get();
-	trc("amvenc_stg: ho %lldus sc %lldms hw %lldms post %lldms tot %lldms cmd %d st %d\n",
+	if (trace_stage)
+		trc("amvenc_stg: ho %lldus sc %lldms hw %lldms post %lldms tot %lldms cmd %d st %d\n",
 		ktime_us_delta(t0, pitem->enq_kt),
 		ktime_ms_delta(t_sc1, t_sc0),
 		ktime_ms_delta(t_hw, t_sc1),
@@ -4870,7 +4882,7 @@ static s32 encode_monitor_thread(void *data)
 
 		spin_unlock(&manager->event.sem_lock);
 
-		if (gap_ms >= 0) {
+		if (gap_ms >= 0 && trace_stage) {
 			trc("amvenc: loopgap %lld ms\n", gap_ms);
 			gap_ms = -1;
 		}
@@ -4879,7 +4891,8 @@ static s32 encode_monitor_thread(void *data)
 			{
 				ktime_t p0 = ktime_get();
 				encode_process_request(manager, pitem);
-				trc("amvenc: proctime %lld ms\n",
+				if (trace_stage)
+					trc("amvenc: proctime %lld ms\n",
 					ktime_ms_delta(ktime_get(), p0));
 			}
 			spin_lock(&manager->event.sem_lock);
@@ -5461,6 +5474,20 @@ static void __exit amvenc_avc_driver_remove_module(void)
 					lat_hhi1e0[li], lat_hhi174[li]);
 	}
 	trc_dump("rmmod");
+	if (rc_n) {
+		int i;
+
+		pr_info("amvenc_rc: %d frames qp,size:\n", rc_n);
+		for (i = 0; i < rc_n; i += 10) {
+			char line[256] = "amvenc_rc|";
+			int off = 10;
+
+			for (int j = i; j < min(i + 10, rc_n); j++)
+				off += scnprintf(line + off, sizeof(line) - off,
+						 "%u:%u ", rc_qp[j], rc_sz[j]);
+			pr_info("%s\n", line);
+		}
+	}
 }
 
 static const struct reserved_mem_ops rmem_avc_ops = {
@@ -5604,6 +5631,8 @@ module_param(nr_mode, int, 0664);
 MODULE_PARM_DESC(nr_mode, "\n nr_mode option\n");
 
 module_param(qp_table_debug, uint, 0664);
+MODULE_PARM_DESC(trace_stage, "per-frame stage lines into the trace ring");
+module_param(trace_stage, bool, 0664);
 MODULE_PARM_DESC(qp_table_debug, "\n print qp table\n");
 
 module_param(use_reset_control, uint, 0664);
