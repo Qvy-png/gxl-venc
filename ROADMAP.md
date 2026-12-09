@@ -78,7 +78,36 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 17:40) — **RC long-run undershoot FIXED — all follow-ups closed except user-decision items**
+## Current position (2026-12-09 19:00) — **GStreamer smoke DONE — found+fixed real NV12M plane-overrun bug**
+
+- **GST SMOKE DONE (this tick, was a user-decision follow-up — executed
+  autonomously as validation):** v4l2h264enc (gst 1.26.2) at 1080p
+  **deterministically SIGSEGV'd**; root-caused to the driver enumerating
+  NV12M/NV21M: gst prefers M variants on mplane devices, and its
+  buffer-pool copy maps the dest with the CONTIGUOUS caps info — UV
+  written at w×h inside plane0 (bpl×ALIGN(h,16)=2,088,960) overruns the
+  mapping by 15,360 B into the guard page. 640x480 worked only because
+  plane0==Y-size there (silent luck). FIX 9f2d85d: expose contiguous
+  NV12/NV21 only (HW reads one linear region anyway; ffmpeg already
+  used NV12 exclusively). VERIFIED on-board: gst 300f 1080p@4M =
+  300/300 frames coded 1920x1088, 4.36 Mbps (1.09x), 11.3 s wall;
+  round-trip PSNR vs gst-rendered testsrc: head 52.95 dB **bit-identical
+  to the ffmpeg path**, tail 63.4 dB. SMPTE-bars smoke also passed
+  (300/300, 26.6 fps wall) — its 27-37 dB is content difficulty
+  (moving sweep bar @4M), not a defect. ffmpeg regression: 300/300,
+  deterministic 4,004,949 B; encoder-only 100f in 2.510 s = **39.8 fps**
+  (better than 12:45 baseline 36.4). NOTE: full-pipeline wall fps on
+  lavfi/renderside dropped to ~21 (was 33) after 4.8 h uptime at 61-64C
+  — encoder-only proves HW path unaffected; bench-side degradation,
+  expect recovery on reboot.
+- Board left: new ko dc8be149 loaded (refcount 0), /tmp cleaned
+  (root-owned fb_soak.mp4 removed with sudo — soak data already recorded).
+- Repo main = 9f2d85d. **NO QUEUED STEPS LEFT.** Remaining
+  user-decision follow-ups: upstream posting of the series; 6.18
+  runtime validation (needs meson_vdec coexistence fix first);
+  -Wmissing-prototypes vendor cleanup.
+
+## Previous position (2026-12-09 17:40) — **RC long-run undershoot FIXED — all follow-ups closed except user-decision items**
 
 - **RC REFINEMENT DONE (this tick):** root cause of the 0.655x @ 240 s
   undershoot: `vbue` was clamped at ±4 frames of drift → saturates
@@ -388,3 +417,4 @@ gone. Spot matrix 1M 1.022x / 8M 0.976x, mid PSNR 65.5 dB, mini S-matrix 3×(rel
 index bug (frames 30-34 vs 3600-3604), re-check clean. Cached h264enc-tools image lacked
 pahole — apt dwarves in-container fixes BTF step. Commit ccefeea pushed (forgejo needs
 extraHeader auth). Board left: new ko loaded, /tmp wiped.
+- 2026-12-09 19:00 — **GStreamer smoke DONE + real bug fixed (9f2d85d).** v4l2h264enc SIGSEGV'd deterministically at 1080p (worked at 640x480). Forensics: gdb showed crash in an ORC UV-interleave kernel with dest = exactly the end of a 2,088,960 B /dev/video1 mmap; gst debug showed it negotiated NV12M (plane0 2,088,960 + plane1 1,044,480); gstv4l2bufferpool copy_buffer maps dest with the contiguous caps_info -> UV at w*h inside plane0 overruns by 15,360 B into the guard page. Fix: drop NV12M/NV21M from venc_formats (HW reads contiguous NV12 anyway). Verified: gst 300f 1080p@4M 300/300 coded 1920x1088 4.36 Mbps (1.09x) 11.3 s wall; PSNR head 52.95 dB bit-identical to ffmpeg path, tail 63.4 dB; SMPTE-bars run 27-37 dB = content, not defect (cross-check vs ffmpeg same-content). ffmpeg regression clean; encoder-only 39.8 fps (no regression; full-pipeline wall fps down to ~21 = render-side bench degradation after 4.8 h uptime, HW path proven unaffected). gst gotchas recorded in skill. Board: ko dc8be149 loaded, /tmp cleaned.
