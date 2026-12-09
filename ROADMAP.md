@@ -342,3 +342,8 @@ Next tick: R (README) + 30-min soak on style ko.
   (empty) — rerun with corrected grep. Paper spec: S905W datasheet claims H.264
   encode up to 1080p60 + JPEG encode (JPEG path NOT in our port).
 - 2026-12-09 16:40 — **>1080p CLAIM REFUTED (verification of main-session probe).** Decode-back of fb_1440p/fb_4k: both coded 1920x1088 (silent S_FMT clamp), 1:1 frame counts, but pixel-garbage — PSNR 10.3 dB vs faithful reference (testsrc2 scaled to negotiated size), visually sheared/folded. Mechanism: ffmpeg h264_v4l2m2m ignores the clamped S_FMT return and feeds oversized buffers; driver encodes with clamped stride -> fold. 4K "undersized bitrate" was this, not RC. Encoder max = 1080p-class (datasheet-consistent). README limitation added; next step queued: reject oversize with -EINVAL in venc_s_fmt_out. Board cleaned (module rmmod, /tmp 1%, main-session logs kept).
+  FOLLOW-UP VERIFICATION (same session): the 1440p/4K probes were FALSE SUCCESS —
+  ffprobe SPS on both outputs = 1920x1088 Baseline: the block silently CLAMPS any
+  request above 1080p-class (and 1440p run also lost frames 120->32). TRUE encode
+  ceiling = 1080p. TODO (C-series): wrapper should reject width>1920/height>1088
+  at SPS negotiation instead of silently clamping (userspace deserves an error).
