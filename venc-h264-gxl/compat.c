@@ -30,6 +30,14 @@ void canvas_read(u32 index, struct canvas_s *p)
 	pr_err("amvenc: canvas input (index %u) is not supported on mainline\n", index);
 }
 
+/* GXL finding 2026-12-09: enabling HHI_MPEG_CLK_CNTL (the "dos clk"
+ * stand-in) makes EVERY access to the whole DOS window take ~650us
+ * (gate-toggle proven). Phase-0 showed HCODEC answers fine with the MPEG
+ * gate left OFF — it likely only feeds the legacy MPEG-2 path. Default:
+ * skip it on GX; keep as an option for bring-up experiments. */
+static bool skip_mpeg_gate = true;
+module_param(skip_mpeg_gate, bool, 0644);
+
 void amports_switch_gate(const char *name, int enable)
 {
 	if (strcmp(name, "vdec"))
@@ -38,10 +46,14 @@ void amports_switch_gate(const char *name, int enable)
 		/* HHI_MPEG_CLK_CNTL: mux=fclk_div2 (2<<28), enable bit31; keep div */
 		u32 v = venc_regmap_read(venc_hw.hhi, HHI_MPEG_CLK_CNTL);
 
+		if (skip_mpeg_gate)
+			return;
 		if (!(v & BIT(31)))
 			regmap_write(venc_hw.hhi, HHI_MPEG_CLK_CNTL,
 				     (v & ~0xf0000000u) | (2u << 28) | BIT(31));
 	} else {
+		if (skip_mpeg_gate)
+			return;
 		regmap_update_bits(venc_hw.hhi, HHI_MPEG_CLK_CNTL, BIT(31), 0);
 	}
 }

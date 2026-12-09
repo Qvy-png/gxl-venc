@@ -155,6 +155,109 @@ static void trc_dump(const char *tag)
 	}
 	pr_info("amvenc_trc: dump end\n");
 }
+/* ---- HCODEC access-latency probe (P: ~450us/access stall, 2026-12-09).
+ * Times 64 reads + 64 writes of a scratch HCODEC register at four distinct
+ * block states, with a control loop on a DOS register OUTSIDE the HCODEC
+ * block, plus HHI clock-state readback. Each slot runs ONCE per module load.
+ * Gated by lat_probe_on=1; results printed at rmmod only (zero console I/O
+ * in the encode path — hot-path printk hard-hangs this board). */
+static u32 lat_probe_on;
+#define LAT_N 64
+static u64 lat_hread_us[4], lat_hwrite_us[4], lat_dos_read_us[4], lat_hhi_us[4];
+static u32 lat_hhi1e0[4], lat_hhi174[4];
+static bool lat_done[4];
+static const char *const lat_tag[4] = {
+	"post-poweron", "post-loadmc", "post-kick", "post-stop"
+};
+
+static void lat_probe_gen(int slot, u64 *hr, u64 *hw, u64 *dr, u64 *hhi,
+			  u32 *h1, u32 *h2, bool *done, const char *tag)
+{
+	int i;
+	u64 t0;
+	u32 acc = 0;
+
+	if (!lat_probe_on || *done)
+		return;
+	*done = true;
+
+	t0 = ktime_get_ns();
+	for (i = 0; i < LAT_N; i++)
+		acc += READ_HREG(ENCODER_STATUS);
+	*hr = (ktime_get_ns() - t0) / (LAT_N * 1000);
+
+	/* write back the ORIGINAL value — ENCODER_STATUS is the driver's
+	 * hw-status scratch; must stay idempotent. */
+	acc = READ_HREG(ENCODER_STATUS);
+	t0 = ktime_get_ns();
+	for (i = 0; i < LAT_N; i++)
+		WRITE_HREG(ENCODER_STATUS, acc);
+	*hw = (ktime_get_ns() - t0) / (LAT_N * 1000);
+
+	t0 = ktime_get_ns();
+	for (i = 0; i < LAT_N; i++)
+		acc ^= READ_VREG(DOS_GEN_CTRL0);
+	*dr = (ktime_get_ns() - t0) / (LAT_N * 1000);
+
+	/* control: same-context MMIO to a DIFFERENT always-on window (HHI)
+	 * via regmap — separates "all kernel MMIO slow" from "DOS window". */
+	t0 = ktime_get_ns();
+	for (i = 0; i < LAT_N; i++)
+		acc ^= venc_regmap_read(venc_hw.hhi, HHI_VDEC_CLK_CNTL);
+	*hhi = (ktime_get_ns() - t0) / (LAT_N * 1000);
+
+	*h1 = READ_HHI_REG(HHI_VDEC_CLK_CNTL);
+	*h2 = READ_HHI_REG(HHI_MPEG_CLK_CNTL);
+
+	/* Toggle experiment (slot 0 only, RISC still in reset): userspace
+	 * repro proved the ONLY delta between fast-boot and slow-session is
+	 * the HHI gates (userspace HHI writes are dropped by secure HHI
+	 * protection — kernel regmap writes go via SMC). Which gate makes
+	 * the whole DOS window slow? */
+	if (slot == 0) {
+		u32 v;
+		int j;
+		u64 tt;
+
+		v = READ_HHI_REG(HHI_VDEC_CLK_CNTL);
+		WRITE_HHI_REG(HHI_VDEC_CLK_CNTL, v & ~BIT(24));
+		tt = ktime_get_ns();
+		for (j = 0; j < LAT_N; j++)
+			acc ^= READ_VREG(DOS_GEN_CTRL0);
+		trc("lat[tog] hcodec-clk OFF: dosR=%llu us/acc\n",
+		    (ktime_get_ns() - tt) / (LAT_N * 1000));
+		WRITE_HHI_REG(HHI_VDEC_CLK_CNTL, v);
+
+		v = READ_HHI_REG(HHI_MPEG_CLK_CNTL);
+		WRITE_HHI_REG(HHI_MPEG_CLK_CNTL, v & ~BIT(31));
+		tt = ktime_get_ns();
+		for (j = 0; j < LAT_N; j++)
+			acc ^= READ_VREG(DOS_GEN_CTRL0);
+		trc("lat[tog] mpeg-clk OFF:   dosR=%llu us/acc\n",
+		    (ktime_get_ns() - tt) / (LAT_N * 1000));
+		WRITE_HHI_REG(HHI_MPEG_CLK_CNTL, v);
+
+		tt = ktime_get_ns();
+		for (j = 0; j < LAT_N; j++)
+			acc ^= READ_VREG(DOS_GEN_CTRL0);
+		trc("lat[tog] both restored:  dosR=%llu us/acc\n",
+		    (ktime_get_ns() - tt) / (LAT_N * 1000));
+	}
+
+	trc("lat[%s] hR=%llu hW=%llu dosR=%llu hhiR=%llu us/acc 1e0=%08x 174=%08x\n",
+	    tag, *hr, *hw, *dr, *hhi, *h1, *h2);
+}
+
+static void lat_probe(int slot)
+{
+	if (slot >= 4)
+		return;
+	lat_probe_gen(slot, &lat_hread_us[slot], &lat_hwrite_us[slot],
+		      &lat_dos_read_us[slot], &lat_hhi_us[slot],
+		      &lat_hhi1e0[slot], &lat_hhi174[slot],
+		      &lat_done[slot], lat_tag[slot]);
+}
+
 /* need_reset sub-segment accumulators (P: sc=178ms breakdown, 2026-12-09).
  * Per-frame trc() lines would overflow the 8KB ring over a 30-frame smoke,
  * so sub-segments are summed here and the averages dumped once at rmmod
@@ -3522,6 +3625,7 @@ void amvenc_avc_start_cmd(struct encode_wq_s *wq,
 		ktime_t tb, tc, td, te;
 
 		amvenc_stop();
+		lat_probe(3);
 		tb = ktime_get();
 		reload_flag = 1;
 		encode_manager.need_reset = false;
@@ -3675,6 +3779,7 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 
 	trc("amvenc_avc_start: enter ucode=%s\n", p);
 	avc_poweron(clock);
+	lat_probe(0);
 	trc("amvenc_avc_start: poweron done\n");
 
 	avc_canvas_init(wq);
@@ -3689,6 +3794,7 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 		return -EBUSY;
 	}
 	trc("amvenc_avc_start: loadmc done\n");
+	lat_probe(1);
 	encode_manager.need_reset = true;
 	encode_manager.process_irq = false;
 	encode_manager.encode_hw_status = ENCODER_IDLE;
@@ -3734,6 +3840,7 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 
 	trc("amvenc_avc_start: hw kick\n");
 	amvenc_start();
+	lat_probe(2);
 
 	trc("amvenc_avc_start: exit\n");
 	return 0;
@@ -5342,6 +5449,17 @@ static void __exit amvenc_avc_driver_remove_module(void)
 		seg_cnt ? seg_reinit_us / seg_cnt : 0ULL,
 		seg_cnt ? seg_prot_us / seg_cnt : 0ULL,
 		seg_cnt ? seg_assit_us / seg_cnt : 0ULL);
+	{
+		int li;
+
+		for (li = 0; li < ARRAY_SIZE(lat_done); li++)
+			if (lat_done[li])
+				pr_info("amvenc_lat: %-12s hR=%llu hW=%llu dosR=%llu hhiR=%llu us/acc 1e0=%08x 174=%08x\n",
+					lat_tag[li], lat_hread_us[li],
+					lat_hwrite_us[li], lat_dos_read_us[li],
+					lat_hhi_us[li],
+					lat_hhi1e0[li], lat_hhi174[li]);
+	}
 	trc_dump("rmmod");
 }
 
@@ -5469,6 +5587,9 @@ static void enc_dma_buf_unmap(struct enc_dma_cfg *cfg)
 
 module_param(fixed_slice_cfg, uint, 0664);
 MODULE_PARM_DESC(fixed_slice_cfg, "\n fixed_slice_cfg\n");
+
+module_param(lat_probe_on, uint, 0664);
+MODULE_PARM_DESC(lat_probe_on, "1 = run HCODEC access-latency probe (rmmod dump)");
 
 module_param(clock_level, uint, 0664);
 MODULE_PARM_DESC(clock_level, "\n clock_level\n");
