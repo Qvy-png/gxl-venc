@@ -88,15 +88,24 @@ an unprivileged restore silently fails and leaves the board on the last profile)
 | P2 | + MV-merge / sub-partition cut | 54 fps, 32.7 dB | 40.8 fps, 62.40 dB |
 | P3 | + aggressive V3 force-skip | **63 fps, 36.2 dB** | 40.6 fps, 57.83 dB |
 
-9000-frame soak gate (testsrc2, mid-window PSNR frames 4000–4019):
-P2 = 49.6 fps / 4985 kbps (1.246x) / 26.71 dB; **P3 = 60.2 fps / 3997 kbps
-(0.999x) / 27.30 dB** — both zero-loss (9000/9000). P3 dominates P2: faster,
-equal quality, RC lands on target. Profiles are **content-dependent**: on
-clean synthetic content every frame is already cheap (no speed delta) and
-P3's force-skip *costs* ~4 dB; the gains only appear when ME actually
-struggles (noisy/complex content). Recommendation: P3 for throughput-bound
-noisy content, P0/P2 for quality-sensitive simple content.
-(P0 same-window soak PSNR pending — board power-cycle outstanding.)
+9000-frame soak gate (testsrc2, mid-window PSNR frames 4000–4019, zero-loss
+required):
+
+| profile | fps | kbps (ratio) | frames | PSNR (window) |
+|---|---|---|---|---|
+| P0 | 41.9 | 4912 (1.228x) | 9000/9000 | 26.71 dB |
+| P2 | 49.6 | 4985 (1.246x) | 9000/9000 | 26.71 dB |
+| **P3** | **60.2** | **3997 (0.999x)** | 9000/9000 | **27.30 dB** |
+
+Gate: P3 ships if its window PSNR is within 2 dB of the P0 baseline — P3 is
++0.59 dB over P0, 44 % faster, and the only profile whose RC lands on target.
+P3 also dominates P2 (faster, equal quality, no overshoot). Post-gate
+stability re-run on P3: 5×300f 1080p@4M all 300/300 frames, size stable
+4.869–4.874 MB, zero hangs. Profiles are **content-dependent**: on clean
+synthetic content every frame is already cheap (no speed delta) and P3's
+force-skip *costs* ~4 dB; the gains only appear when ME actually struggles
+(noisy/complex content). Recommendation: P3 for throughput-bound noisy
+content, P0/P2 for quality-sensitive simple content.
 
 ## Known limitations
 

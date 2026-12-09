@@ -78,7 +78,28 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-09 23:20) — **BOARD STILL HARD-HUNG (power cycle needed); offline prep DONE (README perf-profile section + staging verified)**
+## Current position (2026-12-09 23:59) — **P2c COMPLETE: soak gate PASSED, P3 ships, S-matrix re-run clean, README final — ALL WORK CLOSED**
+
+- Board recovered (user power cycle, up 20 min at tick start). Re-staged ko
+  429fbbad + soak scripts, insmod clean.
+- **P0 same-window baseline re-run: PASS** — 9000f testsrc2 1080p@4M:
+  41.9 fps, 4912 kbps (1.228x), 9000/9000 zero-loss, window PSNR **26.71 dB**
+  (identical to P2's). Board survived the ffprobe phase this time (the 22:33
+  hang was not reproducible — non-encoder signature stands).
+- **GATE DECISION: P3 SHIPS.** P3 − P0 = +0.59 dB (≥ −2 dB gate), 60.2 vs
+  41.9 fps (+44 %), RC 0.999x vs 1.228x. P3 dominates on every axis for hard
+  content; content-dependence documented (P0/P2 for simple content).
+- **S-matrix on P3: PASS** — 5×300f 1080p@4M testsrc2, live-knob P3 set
+  (sudo + readback), all 300/300 frames, size 4.869–4.874 MB (testsrc2
+  jitter), wall 6.3–7.2 s, zero hangs. Harness: scripts/smatrix-p3.sh.
+- README soak table finalized (P0 cell filled, gate + S-matrix verdict added).
+- Board left: ko 429fbbad loaded, knobs restored to P0 (readback-verified),
+  /root/soak_p0.log kept as evidence, /tmp otherwise clean.
+- **NO QUEUED STEPS LEFT.** Remaining user-decision follow-ups: upstream
+  posting of the series; 6.18 runtime validation (needs meson_vdec
+  coexistence fix + boot-entry flip — both forbidden to this loop).
+
+## Previous position (2026-12-09 23:20) — **BOARD STILL HARD-HUNG (power cycle needed); offline prep DONE (README perf-profile section + staging verified)**
 
 - Board re-checked at tick start: .178 + .174 no ARP/no route, both CH340 UART
   ports silent (no boot traffic, no CR echo) — still the 22:52 full hang,
