@@ -531,7 +531,7 @@ static int is_oversize(int w, int h, int max)
 	return false;
 }
 
-s32 hcodec_hw_reset(void)
+static s32 hcodec_hw_reset(void)
 {
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2 && use_reset_control) {
 		reset_control_reset(hcodec_rst);
@@ -540,7 +540,7 @@ s32 hcodec_hw_reset(void)
 	return 0;
 }
 
-s32 hcodec_clk_prepare(struct device *dev, struct hcodec_clks *clks)
+static s32 hcodec_clk_prepare(struct device *dev, struct hcodec_clks *clks)
 {
 	int ret;
 
@@ -562,7 +562,7 @@ s32 hcodec_clk_prepare(struct device *dev, struct hcodec_clks *clks)
 	return 0;
 }
 
-void hcodec_clk_unprepare(struct device *dev, struct hcodec_clks *clks)
+static void hcodec_clk_unprepare(struct device *dev, struct hcodec_clks *clks)
 {
 	clk_unprepare(clks->hcodec_aclk);
 	devm_clk_put(dev, clks->hcodec_aclk);
@@ -574,7 +574,7 @@ void hcodec_clk_unprepare(struct device *dev, struct hcodec_clks *clks)
 	//devm_clk_put(dev, clks->wave_aclk);
 }
 
-s32 hcodec_clk_config(u32 enable)
+static s32 hcodec_clk_config(u32 enable)
 {
 	if (enable) {
 		clk_enable(s_hcodec_clks.hcodec_aclk);
@@ -2640,7 +2640,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 	WRITE_HREG(HCODEC_IRQ_MBOX_MASK, 1);
 }
 
-void amvenc_reset(void)
+static void amvenc_reset(void)
 {
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2 &&
 			use_reset_control) {
@@ -2661,7 +2661,7 @@ void amvenc_reset(void)
 	}
 }
 
-void amvenc_start(void)
+static void amvenc_start(void)
 {
 	if (get_cpu_type() >= MESON_CPU_MAJOR_ID_SC2 &&
 			use_reset_control) {
@@ -2681,7 +2681,7 @@ void amvenc_start(void)
 	WRITE_HREG(HCODEC_MPSR, 0x0001);
 }
 
-void amvenc_stop(void)
+static void amvenc_stop(void)
 {
 	ulong timeout = jiffies + HZ;
 
@@ -2720,7 +2720,7 @@ void amvenc_stop(void)
 static void __iomem *mc_addr;
 static u32 mc_addr_map;
 #define MC_SIZE (4096 * 8)
-s32 amvenc_loadmc(const char *p, struct encode_wq_s *wq)
+static s32 amvenc_loadmc(const char *p, struct encode_wq_s *wq)
 {
 	ulong timeout;
 	s32 ret = 0;
@@ -3258,7 +3258,7 @@ static s32 convert_request(struct encode_wq_s *wq, u32 *cmd_info)
 	return 0;
 }
 
-void amvenc_avc_start_cmd(struct encode_wq_s *wq,
+static void amvenc_avc_start_cmd(struct encode_wq_s *wq,
 			  struct encode_request_s *request)
 {
 	u32 reload_flag = 0;
@@ -3422,7 +3422,7 @@ static u32 getbuffer(struct encode_wq_s *wq, u32 type)
 	return ret;
 }
 
-s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
+static s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 {
 	const char *p = select_ucode(encode_manager.ucode_index);
 
@@ -3480,7 +3480,7 @@ s32 amvenc_avc_start(struct encode_wq_s *wq, u32 clock)
 	return 0;
 }
 
-void amvenc_avc_stop(void)
+static void amvenc_avc_stop(void)
 {
 	if ((encode_manager.irq_num >= 0) &&
 		(encode_manager.irq_requested == true)) {
@@ -4787,7 +4787,7 @@ static struct class amvenc_avc_class = {
 	.class_groups = amvenc_avc_class_groups,
 };
 #endif /* LINUX_VERSION_CODE <= KERNEL_VERSION(4,13,1)  */
-s32 init_avc_device(void)
+static s32 init_avc_device(void)
 {
 	s32  r = 0;
 
@@ -4816,7 +4816,7 @@ s32 init_avc_device(void)
 	return r;
 }
 
-s32 uninit_avc_device(void)
+static s32 uninit_avc_device(void)
 {
 	if (amvenc_avc_dev)
 		device_destroy(&amvenc_avc_class, MKDEV(avc_device_major, 0));
