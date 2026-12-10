@@ -78,7 +78,22 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 08:05) — **BOARD RECOVERED (watcher auto-recovery PROVEN in the field) — fleet 1200 MHz policy applied + validated; ALL WORK CLOSED**
+## Current position (2026-12-10 08:30) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+
+- Canonical confirm-1080.sh: **CONFIRM-PASS** — 300/300 frames, 4,002,764 B
+  (within ±15k harness tolerance vs 4,004,945 baseline), wall 16.4 s @1200 MHz,
+  zero hangs. Watchdog armed (1min), ko 429fbbad staged+loaded.
+- Boot-log finding investigated: dmesg showed SYS_PLL 1632 at 16.6 s this boot —
+  NOT a policy failure: the 07:40 boot used the pre-patch DTB (fleet derate patch
+  landed 07:51, after the board came back). Live DTB confirms cpu-boost node
+  present (no status = enabled) from that boot; on-disk DTB now has
+  status="disabled" → **next reboot never touches 1632**. No action needed.
+- Ad-hoc smoke with `-g 30` gave 3,688,840 B (-7.9% vs baseline) — explained by
+  the documented GOP effect (more IDRs → adaptive RC output smaller), not RC drift.
+  Health smokes must use the canonical confirm-1080.sh (default GOP).
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 08:05) — **BOARD RECOVERED (watcher auto-recovery PROVEN in the field) — fleet 1200 MHz policy applied + validated; ALL WORK CLOSED**
 
 - User power-cycled ~07:40; the return watcher fired at 07:40:58 and ran
   recover-verify.sh end-to-end rc=0 — **first real field run of the auto-recovery
