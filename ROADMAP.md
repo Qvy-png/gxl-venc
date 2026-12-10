@@ -78,15 +78,16 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 11:25) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+## Current position (2026-12-10 11:41) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
 
-- Board up 3h43m (same boot as 11:10 tick — no spontaneous reboot), ko 429fbbad
-  staged+loaded, watchdog armed (1min), derate readback 1200000000, /tmp 1%,
-  temp 56 °C, 501 MB free.
-- Canonical confirm-1080.sh: **CONFIRM-PASS** — 300/300 frames, 4,002,765 B
-  (within ±15k tolerance vs 4,004,945 baseline), wall 16.4 s @1200 MHz, zero hangs.
+- Board up 4h12m (same boot as 11:10/11:25 ticks — no spontaneous reboot), ko
+  429fbbad staged in /tmp + loaded, watchdog armed (1min), /tmp 1%, temp 58 °C,
+  650 MB free.
+- Canonical confirm-1080.sh run TWICE back-to-back: **CONFIRM-PASS x2** —
+  300/300 frames, 4,002,767 B (within ±15k tolerance vs 4,004,945 baseline,
+  bit-stable vs 11:25 tick's 4,002,765 B), wall 16.4–17.5 s @1200 MHz, zero hangs.
 - dmesg post-smoke: only the documented stale ~10:07 LCG-noise `-5` burst +
-  its reload lines (uptime 8848-8983 s) — nothing new from this run.
+  its reload lines (uptime 8866-8983 s) — nothing new from either run.
 - NEXT TICK: idle unless user opens new work; health-check pattern only.
 
 ## Previous position (2026-12-10 11:10)
