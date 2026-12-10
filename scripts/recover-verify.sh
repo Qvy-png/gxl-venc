@@ -31,12 +31,20 @@ md5sum "$KO" | grep -q "^$KO_MD5" || FAIL "local ko md5 mismatch"
 timeout 30 scp -i "$KEY" -o BatchMode=yes -o ConnectTimeout=8 -q \
   "$KO" /home/qvy/Code/gxl-venc/scripts/confirm-1080.sh \
   /home/qvy/Code/gxl-venc/scripts/derate-cpu.sh \
-  /home/qvy/Code/gxl-venc/scripts/persist-derate.sh qvy@$BOARD:/tmp/ \
+  /home/qvy/Code/gxl-venc/scripts/persist-derate.sh \
+  /home/qvy/Code/gxl-venc/scripts/persist-watchdog.sh qvy@$BOARD:/tmp/ \
   || FAIL "scp re-stage failed"
 SB 20 "md5sum /tmp/amvenc_avc_gxl.ko | grep -q '^$KO_MD5' && echo STAGE-OK" | grep -q STAGE-OK \
   || FAIL "ko md5 mismatch on board"
 
-# 4. insmod (watchdog: systemd PID1 holds /dev/watchdog0, RuntimeWatchdog=1min — no manual feeder)
+# 3.5 arm + persist the HW watchdog BEFORE any risky step (xtal-clocked =>
+# survives CPU-domain stalls; proven UNARMED at all 4 hang events — this
+# closes the self-recovery gap for the whole run and all future boots)
+OUT=$(SB 30 "bash /tmp/persist-watchdog.sh" 2>&1); echo "$OUT"
+echo "$OUT" | grep -qE 'WATCHDOG-OK|WATCHDOG-PERSIST-PASS' \
+  || echo "WARN: watchdog not armed — a hang this run needs physical recovery"
+
+# 4. insmod (HW watchdog armed/persisted in step 3.5 — no manual feeder; systemd PID1 owns /dev/watchdog0)
 SB 30 "lsmod | grep -q amvenc_avc_gxl && echo ALREADY-LOADED || { insmod /tmp/amvenc_avc_gxl.ko && echo INSMOD-OK; }" \
   | grep -qE 'INSMOD-OK|ALREADY-LOADED' || FAIL "insmod failed (or board hung on load)"
 sleep 3

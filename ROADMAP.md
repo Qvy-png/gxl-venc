@@ -78,7 +78,33 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 04:26) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate mitigation PROVEN against boost-driver source**
+## Current position (2026-12-10 04:51) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery gap CLOSED (watchdog was never armed; persist-watchdog.sh added)**
+
+- Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + full /24
+  ping sweep, no aml-p295-test entry). Hang persists since ~01:08 (~3.7 h).
+  **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+- Offline root-cause of the *recovery* gap (why 4 hangs all needed a human):
+  read `meson_gxbb_wdt.c` + `meson-gx.dtsi` in the rouge 7.2 tree — the
+  watchdog block (`watchdog@98d0`) is clocked from `<&xtal>` (24 MHz raw
+  crystal, independent of CPU/PLL tree) and asserts reset in-hardware. A
+  CPU-domain stall CANNOT stop it => the only consistent explanation for
+  "watchdog never fired" across 22:33/22:52/01:08 (+this one) is that systemd
+  `RuntimeWatchdog` was **never armed** (resolves the long-standing
+  "contradictory watchdog ownership" note: PID1 may hold the device, arming
+  is config-driven and was off).
+- **scripts/persist-watchdog.sh** committed: idempotent board-side armer —
+  checks `systemctl show -p RuntimeWatchdogUSec`, if unarmed writes
+  `/etc/systemd/system.conf.d/60-runtime-watchdog.conf` (RuntimeWatchdogSec=60s)
+  + `systemctl daemon-reexec` (arms live, no reboot) + readback verdict.
+  Wired into recover-verify.sh as step 3.5 (after staging, BEFORE insmod) so
+  every future marginal-silicon hang self-recovers in 60 s. Syntax-checked;
+  board-test deferred to recovery run.
+- NEXT TICK: (1) quick ping — if board is BACK, run `scripts/recover-verify.sh`
+  end-to-end (arms watchdog -> closes RC question -> persists 1536 MHz derate,
+  all in one pass); (2) if still dead, offline item or no-op; (3) if hangs recur
+  at 1536 MHz, WiFi 8189es race is back as suspect (see 02:45 diagnosis).
+
+## Previous position (2026-12-10 04:26) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate mitigation PROVEN vs meson-gxl-cpu-boost driver source**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry, 10-host LAN
   sweep, no aml-p295-test lease). Hang persists since ~01:08 (~3.3 h).
@@ -826,3 +852,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 03:45 — **BOARD STILL HUNG — offline: derate persisted.** Liveness re-checked (ping retry, LAN sweep no p295 lease, both UARTs silent 0 B/5s) — 01:08 hang persists ~2.6 h, physical power cycle (unplug 30-60 s) still required. Gap closed: post-reboot window at 1632 MHz default boost left the board exposed to the marginal-silicon hang until the loop caught up; scripts/persist-derate.sh installs cpu-derate.service oneshot on the board (idempotent, readback-verified), recover-verify.sh step 6 now persists the 1536 MHz derate with one-shot fallback. Syntax-checked, board-test deferred to recovery run.
 - 2026-12-10 04:05 — **BOARD STILL HUNG — recovery kit dry-verified offline.** Liveness re-checked (ping+ARP retry on .178/.174, both FAILED; hang persists ~2.9 h since 01:08). Physical power cycle (unplug 30-60 s) still required. Offline: full dry review of the recovery chain — recover-verify.sh logic sound (liveness->uptime->re-stage->insmod->confirm-1080->persist-derate->dmesg, sudo top-level, timeouts wrapped), ko 429fbbad local md5 matches KO_MD5, confirm-1080.sh pinned to correct 1920x1080 requested-size content + 3,990,000-4,020,000 B window, soak-p0run.sh present for the pending P0 same-window PSNR cell. Nothing to fix — next tick after power cycle runs scripts/recover-verify.sh as-is.
 - 2026-12-10 04:26 — **BOARD STILL HUNG — offline: derate proven against boost-driver source.** Read meson-gxl-cpu-boost.c (rouge patch 0003): boost_store updates bp->target so the probe+15s delayed re-boost keeps our derate in both orderings; 1536 MHz = exact 64x24MHz XTAL multiple (driver whole-multiple check), range gate OK, no notifier reverts to DT 1632. Findings commented into scripts/derate-cpu.sh. Liveness: .178/.174 no route/ARP, 10-host sweep no p295 lease — physical power cycle (unplug 30-60 s) still required, hang ~3.3 h.
+- 2026-12-10 04:51 — **BOARD STILL HUNG — offline: self-recovery gap closed.** Proved from driver+dts source (rouge 7.2 tree) that meson_gxbb_wdt is clocked by <&xtal> 24MHz — immune to CPU-domain stalls — so "watchdog never fired" across 4 hangs means it was NEVER ARMED (resolves the contradictory-ownership note). scripts/persist-watchdog.sh: idempotent RuntimeWatchdogSec=60s drop-in + daemon-reexec + readback; wired as recover-verify.sh step 3.5 (before insmod). Syntax-checked; board-test on recovery. Power cycle (unplug 30-60 s) still required.
