@@ -78,7 +78,32 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 10:20) — **P85 DONE: zero-copy single-stream path ACCEPTANCE-PASS (85.8 fps flat / 44.9 fps testsrc2)**
+## Current position (2026-12-10 11:00) — **1200 MHz RE-BASELINE DONE + pending P0 soak PSNR cell CLOSED — ALL WORK CLOSED**
+
+- Health: board up 3h17m, ko 429fbbad, watchdog 1min armed, derate 1200 verified
+  (dmesg SYS_PLL 1632→1536→1200 chain), /tmp clean. The `frame 48: -5` + reload
+  lines at ~10:07/10:09 in dmesg are the PREVIOUS tick's documented LCG-noise
+  content-limit event, not from this run.
+- **Fleet-clock re-baseline (user policy: all boards SCP-safe 1200 MHz — the P2c
+  soak numbers were 1632-only) + the P0 same-window PSNR cell that the 22:45
+  board hang had left pending since 2026-12-09.** scripts/soak-1200-rebase.sh:
+  9000f testsrc2 1080p@4M g30, mid-window (4000-4019) PSNR, live-knob switching,
+  P0 restored + readback-verified at end.
+  | profile | fps wall | kbps (ratio) | frames | PSNR mid | (1632 ref) |
+  |---|---|---|---|---|---|
+  | P0 | 42.3 | 4912 (1.228x) | 9000/9000 | **26.71 dB** | cell was pending |
+  | P3 | 59.3 | 3996 (0.999x) | 9000/9000 | **27.29 dB** | 60.2 / 3997 / 27.30 |
+- **VERDICT: P3 dominance holds at fleet clock and the derate costs ~nothing**
+  (P3 −1.5 % fps, PSNR/RC bit-comparable vs 1632) — encode is HCODEC-bound, not
+  CPU-bound, exactly as the E1 floor work predicted. P0 overshoots RC 1.23x on
+  this content while P3 sits on-target — P3 remains the shipping preset.
+- Zero hangs, zero wedges across 18,000 frames; board left healthy, knobs P0.
+- Harness pitfalls hit+fixed in-script: sysfs 0664 knobs READ BACK DECIMAL
+  (compare via printf 0x%08X), and `local T=$1 OUT=...$T` is unbound under
+  set -u (bash expands all words before assigning) — split the local stmt.
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 10:20) — **P85 DONE: zero-copy single-stream path ACCEPTANCE-PASS (85.8 fps flat / 44.9 fps testsrc2)**
 
 - `tools/enc_stream.c` shipped: 5 OUTPUT-queue buffers EXPBUF-exported,
   2-buffer source ring filled in place (MMAP QBUF), CAPTURE queue set up
@@ -1067,3 +1092,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 09:40 — **P10x MEASURED PROOF RUN (E1-E4 all executed on-board).** Built tools/enc_floor.c (minimal m2m client: fill-once flat-gray buffers, re-queued in place, only the blocking DQBUF timed — no ffmpeg, no memcpy). E1: 1080p depth-1 3000f = 11.634 ms/f mean (85.3 fps floor, p10-p90 +-0.2%). E2: depth 2/4 identical (11.58 ms, wall 23.22 s both) -> single-in-flight measured, no pipelining. E3: 1080/720/480/240 sweep -> fit t = 0.192 ms + 1.403 us/MB (<3% dev) -> fixed SW cost 0.19 ms, per-MB datapath 936 cyc @667MHz on all-skip floor; 10x budget would be 120 cyc/MB. E4: clk_summary live: fclk_div3 666.67MHz (HCODEC parent), mpll entries dead on GXL 2-bit mux, vid/hdmi_pll 1485 not HCODEC; /dev/mem blocked (IO_STRICT_DEVMEM) - mux proven operationally. VERDICT: 10x = 7.0x below measured hardware floor. PROOF-10x-impossible.md rewritten measurement-first. P3 knobs set+readback for runs, restored P0 (9 knobs readback-verified). Zero hangs, board healthy. Pushed.
 - 2026-12-10 10:20 — **P85 DONE: enc_stream zero-copy single-stream path ACCEPTANCE-PASS.** EXPBUF+cross-queue DMABUF import (vdec-source and same-queue import both dead-ended, see ROADMAP), busy-poll DQBUF. 3000f @1200MHz P0: flat 85.78 fps / screen 85.75 fps (>=75 gate PASS, mean 11.55 ms/f = E1 floor), testsrc2 44.94 fps PSNR 32.1 dB, dumps ffprobe 3000/3000. LCG per-pixel noise deterministically fails first IDR (-EIO hw_status) and wedges block until rmmod/insmod (recovered by reload this time, no discharge) — documented as content limit. Fixed dump-arg bug mid-run (argv[5], not 6). README zero-copy subsection added. Board left: ko loaded, healthy, /tmp cleaned.
 - **P85 (user 2026-12-10, post-E1): productize the 85.3 fps floor for ONE real stream.** Build `tools/enc_stream.c`: lean single-stream path — DMABUF zero-copy import (VIDIOC_EXPBUF/IMPORT on both queues), fill-in-place ring of 2 buffers, busy-poll DQBUF (no poll() wakeup cost), no ffmpeg. Acceptance: flat/screen-like content ≥75 fps sustained 3000f @1200MHz (noisy content: report actual, expected 45-63); PSNR/RC gates unchanged. This converts the measured HW floor into a usable single-stream rate; content dependence documented in README perf section.
+- 2026-12-10 11:00 — **1200 MHz re-baseline soak DONE (P0+P3, 9000f each): P0 42.3fps/4912kbps/26.71dB (pending cell closed), P3 59.3fps/3996kbps/27.29dB — P3 dominance holds at fleet clock, derate cost ~1.5% fps. Zero hangs 18k frames. scripts/soak-1200-rebase.sh committed.**
