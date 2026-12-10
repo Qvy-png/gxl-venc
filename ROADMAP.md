@@ -78,7 +78,29 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 00:45) — **P2c SIDE QUEST (4) CLOSED with evidence — last open protocol item gone; ALL WORK CLOSED**
+## Current position (2026-12-10 01:20) — **BOARD HARD-HUNG (power cycle needed) + ONE OPEN QUESTION: RC size baseline mismatch**
+
+- Health tick opened clean: board up 1h46m, ko 429fbbad staged+loaded, perf_profile=0,
+  main == forgejo/main (1b358e4), idle.
+- Smoke #1 (300f 1080p@4M testsrc, no -g): 300/300 frames, **3,245,171 B (0.65x)**.
+- Smoke #2 (same + `-g 30`): 300/300 frames, **2,966,209 B (0.59x)** — dmesg clean.
+- **OPEN QUESTION (next tick): both runs are well below the 4,004,945 B (0.80x) baseline
+  recorded at 00:20 with the SAME ko.** GOP made output SMALLER (counterintuitive), and
+  neither matches. The exact 00:20 command was not recoverable (board history lost with
+  the hang). Suspects: (a) harness declared-fps difference (RC budgets at S_PARM fps —
+  24 vs 30 explains up to 25%: 3.25×30/24 = 4.06 MB ≈ baseline — LIKELY), (b) real RC
+  drift. RESOLVE next tick: re-run with the 24-fps-declared variant; if it lands
+  ~4.00 MB the baseline was a harness artifact, no regression.
+- **BOARD EVENT ~01:08: HARD HANG, watchdog did NOT fire.** Occurred AFTER both encodes
+  completed (encoder idle, module refcount 0) — same non-encoder signature as 10:55 /
+  22:52 stalls. All liveness paths dead: .178 no route/no ARP (~11 min), .174 gone,
+  no new DHCP lease on sweep. UART ttyUSB0 is now wired to **rouge-b (.127)** (caught
+  its u-boot TFTP rouge.dtb attempt — separate project, untouched), so NO console on
+  p295. **NEEDS PHYSICAL POWER CYCLE: unplug 30–60 s.**
+- NEXT TICK: (1) verify boot (uptime -p), re-stage ko 429fbbad (tmpfs wiped), (2) resolve
+  the RC baseline question above, (3) if harness artifact — close, board left clean.
+
+## Previous position (2026-12-10 00:45) — **P2c SIDE QUEST (4) CLOSED with evidence — last open protocol item gone; ALL WORK CLOSED**
 
 - **txl ucode side quest resolved OFFLINE (zero board risk):** parsed the KCAP pack
   (vendor.ext4:/lib/firmware/video/h264_enc.bin, md5 da048cee = gxl_h264_enc_vendor.bin)
@@ -679,3 +701,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-09 23:20 — **BOARD STILL DEAD — offline prep tick.** Full liveness re-check: .178/.174 no ARP, both UART ports silent (no boot traffic, no echo) — the 22:52 hard hang persists, watchdog never fired. RP2040 power-button rig investigated for remote recovery: it is wired to the Helios64 NAS, NOT p295 — unusable here. **User action needed: unplug p295 power 30-60 s.** Offline work completed instead: ko 429fbbad + soak scripts staging verified; README "Performance profiles" section drafted (P0-P3 sweep + soak table, knob-restore pitfall, content-dependence guidance) and stale ~45 fps ceiling limitation rewritten (60.2 fps @ P3 proven). Only P0 same-window soak PSNR cell pending board recovery.
 - 2026-12-10 00:20 — **POST-DISCHARGE VERIFICATION PASS.** Board back after user power cycle (22:52 hang was encoder-free). ko 429fbbad md5-verified loaded, knobs P0 readback. Smoke 300f 1080p@4M: 300/300, 4,004,945 B (0.80x, ±4 B vs 19:00 run = deterministic), wall 14.6 s, zero hangs, dmesg clean. /tmp cleaned. No queued steps — user-decision follow-ups only (upstream posting, 6.18 validation).
 - 2026-12-10 00:45 — **P2c SIDE QUEST (4) CLOSED — last open protocol item.** Offline KCAP-pack analysis (debugfs on vendor.ext4, no board touch): txl_h264_enc_cavlc microcode body is BYTE-IDENTICAL to gxl_h264_enc (all 18 diff bytes inside the 512 B header) — no ucode speed headroom exists; ga_h264_enc_cabac differs 8008 body bytes but needs CABAC (no GXL path). Shipped blob provenance verified (pack entry minus header). Board healthy (up 1h19m, same boot, ko staged). NO QUEUED STEPS — everything closed; remaining items are user decisions only.
+- 2026-12-10 01:20 — **HEALTH TICK -> BOARD HARD-HANG (power cycle needed) + RC baseline open question.** Smokes 300/300 both runs (3.25 MB no-g / 2.97 MB -g30) but BELOW the 4.00 MB baseline -> suspect harness declared-fps artifact (24 vs 30 fps = 25% budget), resolve next tick. Board died ~01:08 post-encode (encoder idle, non-encoder signature), watchdog did not fire, all liveness paths dead, UART now on rouge-b (no p295 console). **User action: unplug p295 30-60 s.**
