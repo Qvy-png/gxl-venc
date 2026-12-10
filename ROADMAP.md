@@ -78,11 +78,11 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 07:15) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
+## Current position (2026-12-10 07:36) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
 
-- Liveness re-confirmed dead: .178 no route, ARP INCOMPLETE (retry ping);
-  watcher pid 3162838 alive (1h07m elapsed, TTL to ~06:07 tomorrow), log shows
-  no return event. Hang persists since ~01:08 (~6.1 h). **PHYSICAL POWER CYCLE
+- Liveness re-confirmed dead: .178 no route (retry ping), .174 also FAILED/INCOMPLETE;
+  watcher pid 3162838 alive (1h29m elapsed, TTL to ~06:07 tomorrow), log shows
+  no return event. Hang persists since ~01:08 (~6.5 h). **PHYSICAL POWER CYCLE
   STILL REQUIRED (unplug 30–60 s).**
 - Return watcher alive (pid 3162838, TTL to ~06:07 tomorrow): recovery will
   auto-run ≤50 s after replug — nothing left to do offline; kit is
