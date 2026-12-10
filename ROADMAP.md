@@ -78,7 +78,27 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 03:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate made PERSISTENT (closes post-reboot exposure window)**
+## Current position (2026-12-10 04:26) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate mitigation PROVEN against boost-driver source**
+
+- Liveness re-confirmed dead (.178/.174 no route/no ARP after retry, 10-host LAN
+  sweep, no aml-p295-test lease). Hang persists since ~01:08 (~3.3 h).
+  **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+- Offline verification this tick: read the actual `meson-gxl-cpu-boost` driver
+  source (rouge patch 0003) — the runtime derate is **structurally sound**:
+  `boost_store` updates `bp->target` on success, the driver's only re-apply
+  (delayed work at probe+15 s) uses `bp->target`, so the derate holds in both
+  boot orderings; 1536 MHz = exact 64×24 MHz XTAL multiple (driver requires
+  whole multiples); range gate 600 M–2.2 G satisfied; no thermal/hotplug
+  notifier reverts to the DT 1632 value. Findings recorded as a comment in
+  scripts/derate-cpu.sh. persist-derate.service ordering (multi-user) may land
+  after the +15 s re-boost — harmless, our store wins; boot exposure ≤ ~30 s
+  vs hours-to-hang observed.
+- NEXT TICK: (1) quick ping — if board is BACK, run `scripts/recover-verify.sh`
+  end-to-end (closes RC question + persists 1536 MHz derate in one pass);
+  (2) if still dead, offline item or no-op; (3) if hangs recur at 1536 MHz,
+  WiFi 8189es race is back as suspect (see 02:45 diagnosis).
+
+## Previous position (2026-12-10 03:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate made PERSISTENT (closes post-reboot exposure window)**
 
 - Liveness re-confirmed dead (retry ping, LAN sweep — no aml-p295-test lease; both
   UART ports silent, 0 bytes in 5 s each). Hang persists since ~01:08 (~2.6 h).
@@ -805,3 +825,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 03:20 — **BOARD STILL HUNG — offline: one-shot recovery orchestrator.** Liveness re-checked (.178/.174 no route/ARP after retry, 12-host LAN sweep, no p295 lease) — ~01:08 hang persists, physical power cycle (unplug 30-60 s) still required. Offline prep: scripts/recover-verify.sh (host-side) chains the whole next-tick checklist — re-stage ko 429fbbad + confirm-1080 + derate-cpu with md5 verify, insmod + /dev/video1, RC baseline confirm (expect 4,004,945 B), derate to 1536 MHz readback, dmesg — timeout-wrapped with early-exit verdicts. Syntax-checked; sudo kept top-level per board pitfall.
 - 2026-12-10 03:45 — **BOARD STILL HUNG — offline: derate persisted.** Liveness re-checked (ping retry, LAN sweep no p295 lease, both UARTs silent 0 B/5s) — 01:08 hang persists ~2.6 h, physical power cycle (unplug 30-60 s) still required. Gap closed: post-reboot window at 1632 MHz default boost left the board exposed to the marginal-silicon hang until the loop caught up; scripts/persist-derate.sh installs cpu-derate.service oneshot on the board (idempotent, readback-verified), recover-verify.sh step 6 now persists the 1536 MHz derate with one-shot fallback. Syntax-checked, board-test deferred to recovery run.
 - 2026-12-10 04:05 — **BOARD STILL HUNG — recovery kit dry-verified offline.** Liveness re-checked (ping+ARP retry on .178/.174, both FAILED; hang persists ~2.9 h since 01:08). Physical power cycle (unplug 30-60 s) still required. Offline: full dry review of the recovery chain — recover-verify.sh logic sound (liveness->uptime->re-stage->insmod->confirm-1080->persist-derate->dmesg, sudo top-level, timeouts wrapped), ko 429fbbad local md5 matches KO_MD5, confirm-1080.sh pinned to correct 1920x1080 requested-size content + 3,990,000-4,020,000 B window, soak-p0run.sh present for the pending P0 same-window PSNR cell. Nothing to fix — next tick after power cycle runs scripts/recover-verify.sh as-is.
+- 2026-12-10 04:26 — **BOARD STILL HUNG — offline: derate proven against boost-driver source.** Read meson-gxl-cpu-boost.c (rouge patch 0003): boost_store updates bp->target so the probe+15s delayed re-boost keeps our derate in both orderings; 1536 MHz = exact 64x24MHz XTAL multiple (driver whole-multiple check), range gate OK, no notifier reverts to DT 1632. Findings commented into scripts/derate-cpu.sh. Liveness: .178/.174 no route/ARP, 10-host sweep no p295 lease — physical power cycle (unplug 30-60 s) still required, hang ~3.3 h.
