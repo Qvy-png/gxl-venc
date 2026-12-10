@@ -78,7 +78,24 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 06:30) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: return watcher fully validated (positive branch PROVEN)**
+## Current position (2026-12-10 06:52) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
+
+- Liveness re-confirmed dead: full /24 nmap sweep = 10 hosts, no aml-p295-test;
+  ARP INCOMPLETE for both .174/.178; both UART ports silent (note: ttyUSB0 is
+  currently wired to rouge-c, so UART says nothing about p295 anyway).
+  Hang persists since ~01:08 (~5.7 h). **PHYSICAL POWER CYCLE STILL REQUIRED
+  (unplug 30–60 s).**
+- Return watcher alive (pid 3162838, TTL to ~06:07 tomorrow): recovery will
+  auto-run ≤50 s after replug — nothing left to do offline; kit is
+  shellcheck-clean, ko md5 429fbbad staged, positive branch proven.
+- NEXT TICK: (1) check `tail ~/work-journals/p295-return-watcher.log` + journal —
+  if the watcher already fired, VERIFY its verdicts (uptime -p, ko loaded,
+  confirm-1080 size 4,004,945 B, derate readback 1536, watchdog RuntimeWatchdogUSec
+  ≠ 0) rather than re-running; (2) if board still dead and watcher still polling,
+  no-op (do not invent offline work); (3) if hangs recur at 1536 MHz, drop
+  derate-cpu.sh to tier-2 (1200 MHz) before re-suspecting WiFi.
+
+## Previous position (2026-12-10 06:30) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: return watcher fully validated (positive branch PROVEN)**
 
 - Liveness re-confirmed dead (.178 no route after retry; hang persists since
   ~01:08, ~5.4 h). **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
