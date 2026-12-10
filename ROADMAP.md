@@ -78,13 +78,12 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 06:52) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
+## Current position (2026-12-10 07:15) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
 
-- Liveness re-confirmed dead: full /24 nmap sweep = 10 hosts, no aml-p295-test;
-  ARP INCOMPLETE for both .174/.178; both UART ports silent (note: ttyUSB0 is
-  currently wired to rouge-c, so UART says nothing about p295 anyway).
-  Hang persists since ~01:08 (~5.7 h). **PHYSICAL POWER CYCLE STILL REQUIRED
-  (unplug 30–60 s).**
+- Liveness re-confirmed dead: .178 no route, ARP INCOMPLETE (retry ping);
+  watcher pid 3162838 alive (1h07m elapsed, TTL to ~06:07 tomorrow), log shows
+  no return event. Hang persists since ~01:08 (~6.1 h). **PHYSICAL POWER CYCLE
+  STILL REQUIRED (unplug 30–60 s).**
 - Return watcher alive (pid 3162838, TTL to ~06:07 tomorrow): recovery will
   auto-run ≤50 s after replug — nothing left to do offline; kit is
   shellcheck-clean, ko md5 429fbbad staged, positive branch proven.
@@ -949,3 +948,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 05:43 — **BOARD STILL HUNG — offline: recovery kit statically validated.** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 8 hosts no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.6 h, physical power cycle (unplug 30-60 s) still required. Offline: containerized shellcheck over all 5 recovery-kit scripts — 0 warnings at -S warning;  info-level hits all intentional (SSH option word-splitting by design, echo-only verdict lines). ko md5 429fbbad re-confirmed. Nothing to fix; kit fully pre-validated for the recovery run.
 - 2026-12-10 06:06 — **BOARD STILL HUNG — offline: recovery made AUTOMATIC (return watcher).** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 10 hosts no p295 lease) — 01:08 hang persists ~4.9 h, physical power cycle (unplug 30-60 s) still required. scripts/p295-return-watcher.sh deployed as a persistent fatbird process (pid 3162838, TTL 24 h): 30 s SSH-liveness poll on .178 -> on return: 20 s settle + recover-verify.sh + verdict forwarded to live journal. recover-verify.sh gained a flock self-guard (fd 9 on /tmp/p295-recover.lock) so a concurrent cron tick cannot double-run recovery — tested: second invocation refuses with clean RECOVER-FAIL. Watcher restart lesson: never edit a running bash script in place (byte-offset reads) — kill + relaunch after patching.
 - 2026-12-10 06:30 — **BOARD STILL HUNG — offline: return watcher positive branch PROVEN.** Liveness re-checked (.178 no route after retry) — 01:08 hang persists ~5.4 h, physical power cycle (unplug 30-60 s) still required. Closed the last untested link in auto-recovery: strace confirmed the watcher actively polls .178 (caught its ssh mid-poll), and its exact probe line was run against fatbird's own sshd with the deploy key temporarily authorized — POSITIVE-BRANCH PASS (recovery would fire on board return), key revoked immediately. With last tick's flock test, the watcher path is end-to-end validated; only recover-verify's board-side steps await the first real run.
+- 2026-12-10 07:15 — **BOARD STILL HUNG — no-op tick.** Liveness re-checked (.178 no route after retry, ARP INCOMPLETE) — 01:08 hang persists ~6.1 h, physical power cycle (unplug 30-60 s) still required. Return watcher pid 3162838 alive and polling (log clean, no return event); kit unchanged (ko 429fbbad staged, positive branch proven). No offline work invented per protocol.
