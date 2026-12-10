@@ -78,7 +78,24 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 02:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: hang root-cause narrowed to marginal CPU boost, derate script ready**
+## Current position (2026-12-10 03:20) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: full recovery checklist scripted as one host-side command**
+
+- Liveness re-confirmed dead: .178/.174 no route/no ARP (retry), LAN sweep 12 hosts,
+  **no aml-p295-test lease** — the ~01:08 hang persists. **PHYSICAL POWER CYCLE
+  STILL REQUIRED (unplug 30–60 s).**
+- Offline prep this tick: **scripts/recover-verify.sh** committed — host-side
+  one-shot that runs the ENTIRE next-tick checklist in order (liveness retry →
+  uptime print → re-stage ko 429fbbad + confirm-1080.sh + derate-cpu.sh to /tmp
+  with md5 verify → insmod + /dev/video1 check → confirm-1080 (expect 4,004,945 B)
+  → derate to 1536 MHz + readback → dmesg tail), every board touch
+  timeout-wrapped, early-exit verdicts. Run on fatbird:
+  `bash ~/Code/gxl-venc/scripts/recover-verify.sh`.
+- NEXT TICK: (1) quick ping — if board is BACK, just run recover-verify.sh and
+  record its verdicts (closes RC question + applies stability derate in one pass);
+  (2) if still dead, another offline item or [SILENT]-worthy no-op; (3) if hangs
+  recur at 1536 MHz, WiFi 8189es race is back as suspect (see 02:45 diagnosis).
+
+## Previous position (2026-12-10 02:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: hang root-cause narrowed to marginal CPU boost, derate script ready**
 
 - Liveness re-confirmed: .178/.174 no route/no ARP (retry), LAN sweep 12 hosts,
   **no aml-p295-test lease**. UART ttyUSB0 re-enumerated 01:16 and now carries a
@@ -767,3 +784,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 01:45 — **RC baseline mismatch RESOLVED (offline).** Exact commands recovered from session DB: 01:20 smokes used testsrc 1920x1088 vs baseline 1920x1080 (pattern scales to requested size = different content); all runs declared 30fps so the fps suspect is dead. x264 QP10 proxy: 1088 content 35% cheaper -> RC pins at qp_min floor, undershoot is content-determined, NOT drift. -g30 inversion explained (fixed-QP g30 is larger; adaptive bucket tax on P frames wins). Verdict: no regression. Board still hard-hung (all paths re-checked) - power cycle still required. Next tick: on-board confirm with exact 1080 command (expect 4,004,945 B).
 - 2026-12-10 02:18 — **BOARD STILL HUNG — offline prep tick.** Full re-check: .178/.174 no route/ARP (retries), LAN nmap sweep 14 hosts with no p295 lease, UART = rouge-c console (no p295 tap). Physical power cycle (unplug 30-60 s) still required. Offline: scripts/confirm-1080.sh written (exact 00:20 baseline repro, expect 4,004,945 B, PASS/MISMATCH verdict) so next tick closes the RC question in one shot; ko 429fbbad + repo state verified clean/pushed.
 - 2026-12-10 02:45 — **BOARD STILL HUNG — offline hang diagnosis.** Encoder-free hard hangs (22:33/22:52/01:08: silent, no pstore, sysrq dead, watchdog unfired) root-caused offline: WiFi 8189es suspect downgraded (both cached revs carry the chdef={} fix); prime suspect = marginal silicon at 1632MHz CPU boost (exact rouge-c signature, same 7.2 tree; p295 1632-validation was 6.18-only). Boost driver has runtime sysfs knob /sys/devices/platform/cpu-boost/boost -> scripts/derate-cpu.sh (1536MHz + readback) committed as test+mitigation for next tick. UART ttyUSB0 now on a rouge-family board (not p295) — untouched beyond read-only.
+- 2026-12-10 03:20 — **BOARD STILL HUNG — offline: one-shot recovery orchestrator.** Liveness re-checked (.178/.174 no route/ARP after retry, 12-host LAN sweep, no p295 lease) — ~01:08 hang persists, physical power cycle (unplug 30-60 s) still required. Offline prep: scripts/recover-verify.sh (host-side) chains the whole next-tick checklist — re-stage ko 429fbbad + confirm-1080 + derate-cpu with md5 verify, insmod + /dev/video1, RC baseline confirm (expect 4,004,945 B), derate to 1536 MHz readback, dmesg — timeout-wrapped with early-exit verdicts. Syntax-checked; sudo kept top-level per board pitfall.
