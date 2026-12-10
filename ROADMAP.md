@@ -78,7 +78,29 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 01:20) — **BOARD HARD-HUNG (power cycle needed) + ONE OPEN QUESTION: RC size baseline mismatch**
+## Current position (2026-12-10 01:45) — **RC baseline mismatch RESOLVED (harness artifact, no regression) — board STILL HARD-HUNG (power cycle needed)**
+
+- **OPEN QUESTION CLOSED (offline, exact commands recovered from session DB):** the
+  00:20 baseline smoke used `testsrc=size=1920x1080:rate=30:duration=10`; the 01:20
+  smokes used `1920x1088` (coded size ≠ requested size — pattern scales to the
+  requested size, so the content is entirely different). All three runs declared
+  rate=30 + `-r 30` → the 24-vs-30 fps suspect is DEAD.
+- Evidence: x264 proxy at fixed QP10 (= our RC qp_min floor, fatbird, 300f):
+  1080 content 312 KB vs 1088 content 204 KB (**−35 %**) — the 1088 layout is far
+  easier, so the frame-level RC pins at qp_min and lands content-determined BELOW
+  target (0.65x). The `-g 30` inversion (2.97 < 3.25 MB despite 5x more IDRs) is
+  consistent: at fixed QP, g30 is LARGER (x264: 457 vs 312 KB), but adaptively the
+  IDR cost taxes the bucket → P-frame QP rises off the floor → net smaller.
+  Verdict: **no RC regression** — shipped RC behaves exactly as designed at the
+  content floor. HARNESS RULE: smoke commands must pin `size=1920x1080` (requested,
+  not coded) to stay comparable with the 4,004,945 B baseline.
+- BOARD: still hard-hung at this tick (`.178`/`.174` no route/no ARP after retry +
+  sweep, no new lease). **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+- NEXT TICK: (1) verify boot (uptime -p), re-stage ko 429fbbad (tmpfs wiped),
+  (2) on-board confirmation: re-run the EXACT 00:20 command (1080) — expect
+  4,004,945 B ± few bytes; if matched, close with zero follow-ups.
+
+## Previous position (2026-12-10 01:20) — **BOARD HARD-HUNG (power cycle needed) + ONE OPEN QUESTION: RC size baseline mismatch**
 
 - Health tick opened clean: board up 1h46m, ko 429fbbad staged+loaded, perf_profile=0,
   main == forgejo/main (1b358e4), idle.
@@ -702,3 +724,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 00:20 — **POST-DISCHARGE VERIFICATION PASS.** Board back after user power cycle (22:52 hang was encoder-free). ko 429fbbad md5-verified loaded, knobs P0 readback. Smoke 300f 1080p@4M: 300/300, 4,004,945 B (0.80x, ±4 B vs 19:00 run = deterministic), wall 14.6 s, zero hangs, dmesg clean. /tmp cleaned. No queued steps — user-decision follow-ups only (upstream posting, 6.18 validation).
 - 2026-12-10 00:45 — **P2c SIDE QUEST (4) CLOSED — last open protocol item.** Offline KCAP-pack analysis (debugfs on vendor.ext4, no board touch): txl_h264_enc_cavlc microcode body is BYTE-IDENTICAL to gxl_h264_enc (all 18 diff bytes inside the 512 B header) — no ucode speed headroom exists; ga_h264_enc_cabac differs 8008 body bytes but needs CABAC (no GXL path). Shipped blob provenance verified (pack entry minus header). Board healthy (up 1h19m, same boot, ko staged). NO QUEUED STEPS — everything closed; remaining items are user decisions only.
 - 2026-12-10 01:20 — **HEALTH TICK -> BOARD HARD-HANG (power cycle needed) + RC baseline open question.** Smokes 300/300 both runs (3.25 MB no-g / 2.97 MB -g30) but BELOW the 4.00 MB baseline -> suspect harness declared-fps artifact (24 vs 30 fps = 25% budget), resolve next tick. Board died ~01:08 post-encode (encoder idle, non-encoder signature), watchdog did not fire, all liveness paths dead, UART now on rouge-b (no p295 console). **User action: unplug p295 30-60 s.**
+- 2026-12-10 01:45 — **RC baseline mismatch RESOLVED (offline).** Exact commands recovered from session DB: 01:20 smokes used testsrc 1920x1088 vs baseline 1920x1080 (pattern scales to requested size = different content); all runs declared 30fps so the fps suspect is dead. x264 QP10 proxy: 1088 content 35% cheaper -> RC pins at qp_min floor, undershoot is content-determined, NOT drift. -g30 inversion explained (fixed-QP g30 is larger; adaptive bucket tax on P frames wins). Verdict: no regression. Board still hard-hung (all paths re-checked) - power cycle still required. Next tick: on-board confirm with exact 1080 command (expect 4,004,945 B).
