@@ -4,7 +4,7 @@
 # the next cron tick can be up to 20 min after the user replugs it. This
 # watcher polls SSH liveness every 30 s; the moment the board answers it runs
 # scripts/recover-verify.sh end-to-end (arm watchdog -> stage ko -> insmod ->
-# confirm-1080 -> persist 1536 MHz derate), logs the verdict to the live
+# confirm-1080 -> persist 1200 MHz derate), logs the verdict to the live
 # journal and exits. flock-guarded so a concurrent cron tick cannot double-run
 # recovery. TTL 24 h, single success exit, safe to leave running.
 set -u

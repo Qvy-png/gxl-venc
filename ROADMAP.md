@@ -78,7 +78,31 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 07:36) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
+## Current position (2026-12-10 08:05) — **BOARD RECOVERED (watcher auto-recovery PROVEN in the field) — fleet 1200 MHz policy applied + validated; ALL WORK CLOSED**
+
+- User power-cycled ~07:40; the return watcher fired at 07:40:58 and ran
+  recover-verify.sh end-to-end rc=0 — **first real field run of the auto-recovery
+  chain, fully successful**: watchdog readback armed (1min), ko 429fbbad re-staged
+  + loaded, CONFIRM-PASS (300/300, 4,002,780 B @1536), derate persisted. Watcher
+  exited after recovery by design.
+- **Fleet clock policy applied (user order 2026-12-10: ALL S905W at SCP-safe
+  1200 MHz):** board was live at 1200 (fleet patch applied out-of-band) but
+  cpu-derate.service still persisted 1536 → would have re-raised on next reboot.
+  Fixed: derate-cpu.sh / persist-derate.sh / recover-verify.sh defaults now
+  1200000000 (1200 = 50×24 MHz exact XTAL multiple), unit reinstalled on board,
+  readback: unit ExecStart=1200000000, live target=1200000000, dmesg confirms
+  SYS_PLL now 1200000000 Hz.
+- **1200 MHz encode validation:** 300f 1080p@4M testsrc → 300/300 frames,
+  **4,004,948 B (±3 B vs the 4,004,945 baseline — RC output is clock-independent,
+  deterministic)**, wall 17.0 s incl lavfi render (14.6 s @1536: +16 % render-side,
+  HW encode unaffected), zero hangs. P3 60.2 fps soak figure was measured at
+  1632 — CPU-side re-baseline at 1200 is now on record for the wall path.
+- NEXT TICK: no queued steps. Health-check pattern only (ping + uptime + one
+  300f smoke). If silent hangs RECUR at 1200 MHz, the WiFi 8189es boot oops
+  (seen again in this boot's dmesg at 22 s — tainted-but-surviving class) is
+  back as prime suspect; consider blacklisting 8189es on the bench.
+
+## Previous position (2026-12-10 07:36) — **BOARD STILL HARD-HUNG (power cycle needed) — no-op tick, recovery kit fully staged**
 
 - Liveness re-confirmed dead: .178 no route (retry ping), .174 also FAILED/INCOMPLETE;
   watcher pid 3162838 alive (1h29m elapsed, TTL to ~06:07 tomorrow), log shows
@@ -949,3 +973,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 06:06 — **BOARD STILL HUNG — offline: recovery made AUTOMATIC (return watcher).** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 10 hosts no p295 lease) — 01:08 hang persists ~4.9 h, physical power cycle (unplug 30-60 s) still required. scripts/p295-return-watcher.sh deployed as a persistent fatbird process (pid 3162838, TTL 24 h): 30 s SSH-liveness poll on .178 -> on return: 20 s settle + recover-verify.sh + verdict forwarded to live journal. recover-verify.sh gained a flock self-guard (fd 9 on /tmp/p295-recover.lock) so a concurrent cron tick cannot double-run recovery — tested: second invocation refuses with clean RECOVER-FAIL. Watcher restart lesson: never edit a running bash script in place (byte-offset reads) — kill + relaunch after patching.
 - 2026-12-10 06:30 — **BOARD STILL HUNG — offline: return watcher positive branch PROVEN.** Liveness re-checked (.178 no route after retry) — 01:08 hang persists ~5.4 h, physical power cycle (unplug 30-60 s) still required. Closed the last untested link in auto-recovery: strace confirmed the watcher actively polls .178 (caught its ssh mid-poll), and its exact probe line was run against fatbird's own sshd with the deploy key temporarily authorized — POSITIVE-BRANCH PASS (recovery would fire on board return), key revoked immediately. With last tick's flock test, the watcher path is end-to-end validated; only recover-verify's board-side steps await the first real run.
 - 2026-12-10 07:15 — **BOARD STILL HUNG — no-op tick.** Liveness re-checked (.178 no route after retry, ARP INCOMPLETE) — 01:08 hang persists ~6.1 h, physical power cycle (unplug 30-60 s) still required. Return watcher pid 3162838 alive and polling (log clean, no return event); kit unchanged (ko 429fbbad staged, positive branch proven). No offline work invented per protocol.
+|- 2026-12-10 08:05 — **BOARD RECOVERED + auto-recovery chain PROVEN IN THE FIELD.** User power-cycled ~07:40; return watcher fired 07:40:58 and ran recover-verify.sh rc=0 unattended (watchdog armed readback, ko 429fbbad re-staged+loaded, CONFIRM-PASS 300/300 @4,002,780 B, derate persisted) — the whole kit validated end-to-end on its first real run. Fleet clock policy (1200 MHz SCP-safe, user order) aligned: derate scripts defaulted 1536->1200, cpu-derate.service reinstalled + readback-verified (unit ExecStart + live target + dmesg SYS_PLL 1200000000). 1200 MHz encode validation: 300f 1080p@4M = 300/300 frames, 4,004,948 B (±3 B vs baseline — RC clock-independent), wall 17.0 s (+16% render-side vs 1536), zero hangs. Board left: ko loaded, /tmp clean, derated 1200 persisted. No queued steps.

@@ -2,7 +2,7 @@
 # recover-verify.sh — HOST-side (fatbird) one-shot for the tick after a physical
 # power cycle of aml-p295-test. Runs the full ROADMAP next-step checklist:
 # liveness -> uptime verify -> re-stage ko+scripts (tmpfs wiped) -> insmod ->
-# confirm-1080 baseline repro -> derate CPU to 1536 (stability policy) -> dmesg.
+# confirm-1080 baseline repro -> derate CPU to 1200 (fleet clock policy) -> dmesg.
 # Every board touch is timeout-wrapped; aborts early with a clear verdict line.
 set -u
 # self-guard: only one recovery run at a time (cron tick vs return-watcher).
@@ -60,14 +60,14 @@ echo "--- confirm-1080 ---"
 OUT=$(SB 240 "bash /tmp/confirm-1080.sh"); echo "$OUT"
 echo "$OUT" | grep -q CONFIRM-PASS && echo "RC-BASELINE: PASS" || echo "RC-BASELINE: MISMATCH (see output above)"
 
-# 6. derate CPU boost to 1536 MHz AND persist it (survives future forced reboots;
+# 6. derate CPU boost to 1200 MHz (fleet policy) AND persist it (survives future forced reboots;
 #    stability policy; encode is HCODEC-bound so ~zero cost)
 echo "--- persist-derate ---"
 SB 20 "cp /tmp/derate-cpu.sh /usr/local/sbin/ && chmod 755 /usr/local/sbin/derate-cpu.sh && echo SBIN-OK" | grep -q SBIN-OK \
   || echo "WARN: could not install /usr/local/sbin/derate-cpu.sh"
-OUT=$(SB 30 "bash /tmp/persist-derate.sh 1536000000"); echo "$OUT"
-echo "$OUT" | grep -q PERSIST-PASS && echo "DERATE: PASS (1536 MHz, persisted via cpu-derate.service)" || echo "DERATE: FAILED (falling back to one-shot)"
-echo "$OUT" | grep -q PERSIST-PASS || SB 30 "bash /tmp/derate-cpu.sh 1536000000"
+OUT=$(SB 30 "bash /tmp/persist-derate.sh 1200000000"); echo "$OUT"
+echo "$OUT" | grep -q PERSIST-PASS && echo "DERATE: PASS (1200 MHz, persisted via cpu-derate.service)" || echo "DERATE: FAILED (falling back to one-shot)"
+echo "$OUT" | grep -q PERSIST-PASS || SB 30 "bash /tmp/derate-cpu.sh 1200000000"
 
 # 7. post-run dmesg sanity
 echo "--- dmesg tail ---"

@@ -4,9 +4,11 @@
 # the 1632 MHz boost default — exposed to the marginal-silicon hang signature
 # until the loop re-applies derate-cpu.sh. This installs a systemd oneshot so
 # the derate lands at boot with zero loop involvement. Idempotent.
-# Usage (root, on board): bash persist-derate.sh [target_hz]  (default 1536000000)
+# Usage (root, on board): bash persist-derate.sh [target_hz]  (default 1200000000)
+# FLEET CLOCK POLICY (user order 2026-12-10): ALL S905W boards at SCP-safe
+# 1200 MHz — supersedes the earlier tier-1 1536 default.
 set -u
-T=${1:-1536000000}
+T=${1:-1200000000}
 [ -f /usr/local/sbin/derate-cpu.sh ] || { echo "PERSIST-FAIL: derate-cpu.sh not in /usr/local/sbin"; exit 1; }
 cat > /etc/systemd/system/cpu-derate.service <<EOF
 [Unit]

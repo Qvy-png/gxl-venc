@@ -4,7 +4,9 @@
 # silent, no panic/pstore, sysrq dead, watchdog unfired — same signature as
 # rouge-c's proven marginal 1632MHz hang). Encoder throughput is HCODEC-bound,
 # so 1536 MHz costs the encode path ~nothing; user policy = stability first.
-# Usage (root, on board): bash derate-cpu.sh [target_hz]   (default 1536000000)
+# Usage (root, on board): bash derate-cpu.sh [target_hz]   (default 1200000000)
+# FLEET CLOCK POLICY (user order 2026-12-10): ALL S905W boards run SCP-safe
+# 1200 MHz — this supersedes the tier-1 1536 default; 1200 is now tier-1.
 # DRIVER-VERIFIED (2026-12-10, patch 0003 source): boost_store updates bp->target
 # on success, so the driver's one-shot delayed re-boost (probe+15 s) keeps our
 # value in BOTH orderings (before: no-op; after: our store wins). 1536 MHz =
@@ -17,7 +19,7 @@
 # does the WiFi 8189es race return as prime suspect. Encode is HCODEC-bound:
 # even tier-2 costs ~nothing on throughput (hw wait 19 ms/frame dominates).
 set -u
-T=${1:-1536000000}
+T=${1:-1200000000}
 D=/sys/devices/platform/cpu-boost
 [ -d "$D" ] || { echo "NO-BOOST-DEV: $D missing"; exit 1; }
 echo "before: target=$(cat $D/target)"
