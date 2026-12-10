@@ -78,7 +78,22 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 04:51) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery gap CLOSED (watchdog was never armed; persist-watchdog.sh added)**
+## Current position (2026-12-10 05:20) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: tiered derate strategy documented**
+
+- Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + full /24
+  sweep = 11 hosts, no aml-p295-test lease; both UART ports silent 0 B/5 s).
+  Hang persists since ~01:08 (~4.2 h). **PHYSICAL POWER CYCLE STILL REQUIRED
+  (unplug 30–60 s).**
+- Offline this tick: encoded the fallback ladder into scripts/derate-cpu.sh —
+  tier-1 1536 MHz (default), tier-2 1200 MHz (50×24 MHz exact multiple,
+  rouge-c's proven SCP-safe point) if hangs recur at 1536, WiFi suspect only
+  after tier-2 fails. Encode is HCODEC-bound → even tier-2 costs ~nothing.
+- NEXT TICK: (1) quick ping — if board is BACK, run `scripts/recover-verify.sh`
+  end-to-end (arms watchdog -> closes RC question -> persists 1536 MHz derate,
+  all in one pass); (2) if still dead, offline item or no-op; (3) if hangs recur
+  at 1536 MHz, drop derate-cpu.sh to tier-2 (1200 MHz) before re-suspecting WiFi.
+
+## Previous position (2026-12-10 04:51) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery gap CLOSED (watchdog was never armed; persist-watchdog.sh added)**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + full /24
   ping sweep, no aml-p295-test entry). Hang persists since ~01:08 (~3.7 h).
@@ -853,3 +868,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 04:05 — **BOARD STILL HUNG — recovery kit dry-verified offline.** Liveness re-checked (ping+ARP retry on .178/.174, both FAILED; hang persists ~2.9 h since 01:08). Physical power cycle (unplug 30-60 s) still required. Offline: full dry review of the recovery chain — recover-verify.sh logic sound (liveness->uptime->re-stage->insmod->confirm-1080->persist-derate->dmesg, sudo top-level, timeouts wrapped), ko 429fbbad local md5 matches KO_MD5, confirm-1080.sh pinned to correct 1920x1080 requested-size content + 3,990,000-4,020,000 B window, soak-p0run.sh present for the pending P0 same-window PSNR cell. Nothing to fix — next tick after power cycle runs scripts/recover-verify.sh as-is.
 - 2026-12-10 04:26 — **BOARD STILL HUNG — offline: derate proven against boost-driver source.** Read meson-gxl-cpu-boost.c (rouge patch 0003): boost_store updates bp->target so the probe+15s delayed re-boost keeps our derate in both orderings; 1536 MHz = exact 64x24MHz XTAL multiple (driver whole-multiple check), range gate OK, no notifier reverts to DT 1632. Findings commented into scripts/derate-cpu.sh. Liveness: .178/.174 no route/ARP, 10-host sweep no p295 lease — physical power cycle (unplug 30-60 s) still required, hang ~3.3 h.
 - 2026-12-10 04:51 — **BOARD STILL HUNG — offline: self-recovery gap closed.** Proved from driver+dts source (rouge 7.2 tree) that meson_gxbb_wdt is clocked by <&xtal> 24MHz — immune to CPU-domain stalls — so "watchdog never fired" across 4 hangs means it was NEVER ARMED (resolves the contradictory-ownership note). scripts/persist-watchdog.sh: idempotent RuntimeWatchdogSec=60s drop-in + daemon-reexec + readback; wired as recover-verify.sh step 3.5 (before insmod). Syntax-checked; board-test on recovery. Power cycle (unplug 30-60 s) still required.
+- 2026-12-10 05:20 — **BOARD STILL HUNG — offline: tiered derate documented.** Liveness re-checked (.178/.174 no route/ARP after retry, 11-host /24 sweep no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.2 h, physical power cycle (unplug 30-60 s) still required. Offline: derate-cpu.sh now documents the fallback ladder tier-1 1536 -> tier-2 1200 MHz (50x24 exact multiple, rouge-c SCP-safe point) before WiFi re-suspicion; encode is HCODEC-bound so tier-2 costs ~nothing. Recovery kit unchanged (recover-verify.sh runs persist-watchdog + persist-derate + confirm-1080 in one pass once board returns).

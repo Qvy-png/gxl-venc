@@ -10,6 +10,12 @@
 # value in BOTH orderings (before: no-op; after: our store wins). 1536 MHz =
 # exactly 64x24 MHz XTAL -> passes the driver's whole-multiple check. Range gate
 # is 600 M–2.2 G. No thermal/hotplug notifier re-applies the DT target.
+# TIERED STRATEGY (2026-12-10): tier-1 = 1536 MHz (default, near-zero encode
+# cost). If silent hangs RECUR at 1536, tier-2 = 1200000000 (50x24 MHz XTAL,
+# exact multiple -> passes driver check; equals rouge-c's proven SCP-safe
+# operating point where boost is disabled). Only after tier-2 also hangs
+# does the WiFi 8189es race return as prime suspect. Encode is HCODEC-bound:
+# even tier-2 costs ~nothing on throughput (hw wait 19 ms/frame dominates).
 set -u
 T=${1:-1536000000}
 D=/sys/devices/platform/cpu-boost
