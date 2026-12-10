@@ -78,7 +78,21 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 01:45) — **RC baseline mismatch RESOLVED (harness artifact, no regression) — board STILL HARD-HUNG (power cycle needed)**
+## Current position (2026-12-10 02:18) — **BOARD STILL HARD-HUNG (power cycle needed) — offline prep: confirm script ready**
+
+- Re-checked liveness: .178/.174 no route/no ARP (retries), full LAN nmap sweep (14 hosts:
+  wall panel .104, rouge-c .197, rouge-d .136 present — **no aml-p295-test lease**),
+  ttyUSB0 carries rouge-c's u-boot console (ARP-retry spam), ttyUSB1 silent → no p295 path.
+- Offline prep this tick: **scripts/confirm-1080.sh** committed — one-shot on-board
+  reproduction of the exact 00:20 baseline smoke (testsrc 1920x1080 requested size,
+  300f@4M, expect 4,004,945 B ± few, ffprobe frame check, PASS/MISMATCH verdict).
+  ko 429fbbad md5-verified on fatbird, repo main == forgejo/main (f2b13a4), tree clean.
+- NEXT TICK (after physical power cycle, unplug 30–60 s): (1) verify boot (`uptime -p`),
+  (2) re-stage ko 429fbbad + scripts/confirm-1080.sh to /tmp (tmpfs wiped), insmod,
+  (3) `sudo bash /tmp/confirm-1080.sh` — if CONFIRM-PASS, RC baseline question closes
+  with zero follow-ups and ALL work is closed again.
+
+## Previous position (2026-12-10 01:45) — **RC baseline mismatch RESOLVED (harness artifact, no regression) — board STILL HARD-HUNG (power cycle needed)**
 
 - **OPEN QUESTION CLOSED (offline, exact commands recovered from session DB):** the
   00:20 baseline smoke used `testsrc=size=1920x1080:rate=30:duration=10`; the 01:20
@@ -725,3 +739,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 00:45 — **P2c SIDE QUEST (4) CLOSED — last open protocol item.** Offline KCAP-pack analysis (debugfs on vendor.ext4, no board touch): txl_h264_enc_cavlc microcode body is BYTE-IDENTICAL to gxl_h264_enc (all 18 diff bytes inside the 512 B header) — no ucode speed headroom exists; ga_h264_enc_cabac differs 8008 body bytes but needs CABAC (no GXL path). Shipped blob provenance verified (pack entry minus header). Board healthy (up 1h19m, same boot, ko staged). NO QUEUED STEPS — everything closed; remaining items are user decisions only.
 - 2026-12-10 01:20 — **HEALTH TICK -> BOARD HARD-HANG (power cycle needed) + RC baseline open question.** Smokes 300/300 both runs (3.25 MB no-g / 2.97 MB -g30) but BELOW the 4.00 MB baseline -> suspect harness declared-fps artifact (24 vs 30 fps = 25% budget), resolve next tick. Board died ~01:08 post-encode (encoder idle, non-encoder signature), watchdog did not fire, all liveness paths dead, UART now on rouge-b (no p295 console). **User action: unplug p295 30-60 s.**
 - 2026-12-10 01:45 — **RC baseline mismatch RESOLVED (offline).** Exact commands recovered from session DB: 01:20 smokes used testsrc 1920x1088 vs baseline 1920x1080 (pattern scales to requested size = different content); all runs declared 30fps so the fps suspect is dead. x264 QP10 proxy: 1088 content 35% cheaper -> RC pins at qp_min floor, undershoot is content-determined, NOT drift. -g30 inversion explained (fixed-QP g30 is larger; adaptive bucket tax on P frames wins). Verdict: no regression. Board still hard-hung (all paths re-checked) - power cycle still required. Next tick: on-board confirm with exact 1080 command (expect 4,004,945 B).
+- 2026-12-10 02:18 — **BOARD STILL HUNG — offline prep tick.** Full re-check: .178/.174 no route/ARP (retries), LAN nmap sweep 14 hosts with no p295 lease, UART = rouge-c console (no p295 tap). Physical power cycle (unplug 30-60 s) still required. Offline: scripts/confirm-1080.sh written (exact 00:20 baseline repro, expect 4,004,945 B, PASS/MISMATCH verdict) so next tick closes the RC question in one shot; ko 429fbbad + repo state verified clean/pushed.
