@@ -5,6 +5,11 @@
 # confirm-1080 baseline repro -> derate CPU to 1536 (stability policy) -> dmesg.
 # Every board touch is timeout-wrapped; aborts early with a clear verdict line.
 set -u
+# self-guard: only one recovery run at a time (cron tick vs return-watcher).
+# Lock is held on fd 9 for the whole script; a fresh open in a concurrent
+# invocation fails flock -n => early exit with a clear verdict line.
+exec 9>/tmp/p295-recover.lock
+flock -n 9 || { echo "RECOVER-FAIL: another recover-verify run holds the lock"; exit 1; }
 BOARD=192.168.1.178
 KEY=/home/qvy/Code/gxl-venc/deploy_key
 KO=/home/qvy/Code/gxl-venc/venc-h264-gxl/amvenc_avc_gxl.ko

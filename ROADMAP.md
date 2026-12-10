@@ -78,7 +78,29 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 05:43) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: recovery kit statically validated (shellcheck clean)**
+## Current position (2026-12-10 06:06) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery now AUTOMATIC (return watcher running)**
+
+- Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + nmap /24
+  sweep = 10 hosts, no aml-p295-test lease). Hang persists since ~01:08 (~4.9 h).
+  **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+- Offline this tick: closed the last latency gap in the recovery path —
+  **scripts/p295-return-watcher.sh** deployed and RUNNING on fatbird (pid 3162838,
+  persist_on_release, TTL 24 h): polls SSH liveness on .178 every 30 s; the moment
+  the board answers it waits 20 s for userspace settle, then runs
+  recover-verify.sh end-to-end (now with a flock self-guard on
+  /tmp/p295-recover.lock — concurrent tick vs watcher double-run TESTED: second
+  run refuses cleanly), logs full output to
+  ~/work-journals/p295-return-watcher.log and forwards the PASS/FAIL verdict +
+  CONFIRM lines to the live journal. Recovery now lands ≤ ~50 s after the user
+  replugs instead of ≤ 20 min at the next tick.
+- NEXT TICK: (1) check `tail ~/work-journals/p295-return-watcher.log` + journal —
+  if the watcher already fired, VERIFY its verdicts (uptime -p, ko loaded,
+  confirm-1080 size 4,004,945 B, derate readback 1536, watchdog RuntimeWatchdogUSec
+  ≠ 0) rather than re-running; (2) if board still dead and watcher still polling,
+  offline item or no-op; (3) if hangs recur at 1536 MHz, drop derate-cpu.sh to
+  tier-2 (1200 MHz) before re-suspecting WiFi.
+
+## Previous position (2026-12-10 05:43) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: recovery kit statically validated (shellcheck clean)**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + nmap /24
   sweep = 8 hosts, no aml-p295-test lease; both UART ports silent 0 B/5 s,
@@ -886,4 +908,5 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 04:26 — **BOARD STILL HUNG — offline: derate proven against boost-driver source.** Read meson-gxl-cpu-boost.c (rouge patch 0003): boost_store updates bp->target so the probe+15s delayed re-boost keeps our derate in both orderings; 1536 MHz = exact 64x24MHz XTAL multiple (driver whole-multiple check), range gate OK, no notifier reverts to DT 1632. Findings commented into scripts/derate-cpu.sh. Liveness: .178/.174 no route/ARP, 10-host sweep no p295 lease — physical power cycle (unplug 30-60 s) still required, hang ~3.3 h.
 - 2026-12-10 04:51 — **BOARD STILL HUNG — offline: self-recovery gap closed.** Proved from driver+dts source (rouge 7.2 tree) that meson_gxbb_wdt is clocked by <&xtal> 24MHz — immune to CPU-domain stalls — so "watchdog never fired" across 4 hangs means it was NEVER ARMED (resolves the contradictory-ownership note). scripts/persist-watchdog.sh: idempotent RuntimeWatchdogSec=60s drop-in + daemon-reexec + readback; wired as recover-verify.sh step 3.5 (before insmod). Syntax-checked; board-test on recovery. Power cycle (unplug 30-60 s) still required.
 - 2026-12-10 05:20 — **BOARD STILL HUNG — offline: tiered derate documented.** Liveness re-checked (.178/.174 no route/ARP after retry, 11-host /24 sweep no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.2 h, physical power cycle (unplug 30-60 s) still required. Offline: derate-cpu.sh now documents the fallback ladder tier-1 1536 -> tier-2 1200 MHz (50x24 exact multiple, rouge-c SCP-safe point) before WiFi re-suspicion; encode is HCODEC-bound so tier-2 costs ~nothing. Recovery kit unchanged (recover-verify.sh runs persist-watchdog + persist-derate + confirm-1080 in one pass once board returns).
-- 2026-12-10 05:43 — **BOARD STILL HUNG — offline: recovery kit statically validated.** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 8 hosts no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.6 h, physical power cycle (unplug 30-60 s) still required. Offline: containerized shellcheck over all 5 recovery-kit scripts — 0 warnings at -S warning; info-level hits all intentional (SSH option word-splitting by design, echo-only verdict lines). ko md5 429fbbad re-confirmed. Nothing to fix; kit fully pre-validated for the recovery run.
+- 2026-12-10 05:43 — **BOARD STILL HUNG — offline: recovery kit statically validated.** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 8 hosts no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.6 h, physical power cycle (unplug 30-60 s) still required. Offline: containerized shellcheck over all 5 recovery-kit scripts — 0 warnings at -S warning;  info-level hits all intentional (SSH option word-splitting by design, echo-only verdict lines). ko md5 429fbbad re-confirmed. Nothing to fix; kit fully pre-validated for the recovery run.
+- 2026-12-10 06:06 — **BOARD STILL HUNG — offline: recovery made AUTOMATIC (return watcher).** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 10 hosts no p295 lease) — 01:08 hang persists ~4.9 h, physical power cycle (unplug 30-60 s) still required. scripts/p295-return-watcher.sh deployed as a persistent fatbird process (pid 3162838, TTL 24 h): 30 s SSH-liveness poll on .178 -> on return: 20 s settle + recover-verify.sh + verdict forwarded to live journal. recover-verify.sh gained a flock self-guard (fd 9 on /tmp/p295-recover.lock) so a concurrent cron tick cannot double-run recovery — tested: second invocation refuses with clean RECOVER-FAIL. Watcher restart lesson: never edit a running bash script in place (byte-offset reads) — kill + relaunch after patching.
