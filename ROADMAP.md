@@ -78,7 +78,18 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 08:30) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+## Current position (2026-12-10 08:55) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+
+- Board up 1h13m (same boot as recovery), ko 429fbbad staged+loaded, watchdog armed
+  (1min), cpu-derate.service enabled, boost target readback 1200000000.
+- Canonical confirm-1080.sh: **CONFIRM-PASS** — 300/300 frames, 4,002,766 B
+  (within ±15k tolerance vs 4,004,945 baseline), wall 16.4 s @1200 MHz, zero hangs.
+- dmesg: known 8189es boot oops (22 s), amvenc load clean, boost 1536→1200 transition
+  visible (pre-patch boot + out-of-band fleet derate — expected, see 08:30 note).
+- /tmp clean (1%), board left idle with module loaded.
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 08:30) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
 
 - Canonical confirm-1080.sh: **CONFIRM-PASS** — 300/300 frames, 4,002,764 B
   (within ±15k harness tolerance vs 4,004,945 baseline), wall 16.4 s @1200 MHz,
