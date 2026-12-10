@@ -78,7 +78,29 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 09:07) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+## Current position (2026-12-10 09:40) — **P10x MEASURED PROOF COMPLETE (E1–E4 all run) — ALL WORK CLOSED**
+
+- Health: board up 1h53m, ko 429fbbad loaded, watchdog 1min armed, 1200 MHz derate
+  verified, P3 knobs set+readback for the runs, restored to P0 (all 9 read back at
+  vendor defaults) after. Zero hangs across ~13k harness frames.
+- **E1** (1080p flat-gray depth-1, 3000f, DQBUF-only): **11.634 ms/frame mean =
+  85.3 fps raw block floor** (p10–p90 spread ±0.2 %).
+- **E2** (depth 2/4): identical 11.58 ms, wall 23.22 s both → **no pipelining,
+  single-in-flight MEASURED**.
+- **E3** (size sweep 1080/720/480/240): linear fit **t = 0.192 ms + 1.403 µs/MB**
+  (<3 % dev over 21× range) → fixed overhead only 0.19 ms; per-MB datapath
+  **936 cycles @667 MHz on the all-skip floor**; 10× would need 120 cyc/MB.
+- **E4**: clk_summary live readback — fclk_div3 = 666.67 MHz (HCODEC parent),
+  siblings 1000/500/400/286 MHz, mpll 271/393 (dead mux entries), vid/hdmi_pll
+  1485 (not HCODEC). /dev/mem blocked by IO_STRICT_DEVMEM (documented; mux proven
+  operationally via driver readback + Phase-0 hang semantics).
+- **VERDICT: 10× (1.66 ms/f) is 7.0× BELOW the measured hardware floor — proof
+  is now measurement-based.** docs/PROOF-10x-impossible.md rewritten (E1–E4).
+- Harness committed: tools/enc_floor.c (builds with on-board gcc; /tmp/enc_floor
+  kept on board for re-runs).
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 09:07) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
 
 - Board up 1h27m (same boot as 08:55 tick — no spontaneous reboot), ko 429fbbad
   staged+loaded, watchdog armed (1min), cpu-derate.service enabled, target
@@ -1017,3 +1039,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
       **E3 size sweep**: E1 at 1080p/720p/480p/240p same content → linear fit time = fixed + slope×MBcount. Extrapolated 1080p floor with slope→0 (theoretical zero-cost MB) = ABSOLUTE hardware bound.
       **E4 clock readback** (read-only, policy-safe): dump HCODEC parent + all sibling PLL/divider frequencies from clk_summary + HHI regs — show 667 MHz empirically, not from docs.
       Verdict goes in docs/PROOF-10x-impossible.md as a MEASURED section replacing the inferred one. If any experiment shows headroom (E2 pipelines, or E1 << 16.6 ms), the 10× question reopens and we chase it.
+- 2026-12-10 09:40 — **P10x MEASURED PROOF RUN (E1-E4 all executed on-board).** Built tools/enc_floor.c (minimal m2m client: fill-once flat-gray buffers, re-queued in place, only the blocking DQBUF timed — no ffmpeg, no memcpy). E1: 1080p depth-1 3000f = 11.634 ms/f mean (85.3 fps floor, p10-p90 +-0.2%). E2: depth 2/4 identical (11.58 ms, wall 23.22 s both) -> single-in-flight measured, no pipelining. E3: 1080/720/480/240 sweep -> fit t = 0.192 ms + 1.403 us/MB (<3% dev) -> fixed SW cost 0.19 ms, per-MB datapath 936 cyc @667MHz on all-skip floor; 10x budget would be 120 cyc/MB. E4: clk_summary live: fclk_div3 666.67MHz (HCODEC parent), mpll entries dead on GXL 2-bit mux, vid/hdmi_pll 1485 not HCODEC; /dev/mem blocked (IO_STRICT_DEVMEM) - mux proven operationally. VERDICT: 10x = 7.0x below measured hardware floor. PROOF-10x-impossible.md rewritten measurement-first. P3 knobs set+readback for runs, restored P0 (9 knobs readback-verified). Zero hangs, board healthy. Pushed.
