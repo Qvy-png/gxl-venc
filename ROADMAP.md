@@ -78,7 +78,17 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 08:55) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+## Current position (2026-12-10 09:07) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+
+- Board up 1h27m (same boot as 08:55 tick — no spontaneous reboot), ko 429fbbad
+  staged+loaded, watchdog armed (1min), cpu-derate.service enabled, target
+  readback 1200000000 (boot log shows 1536→1200 transition — expected).
+- Canonical confirm-1080.sh: **CONFIRM-PASS** — 300/300 frames, 4,002,790 B
+  (within ±15k tolerance vs 4,004,945 baseline), wall 16.4 s @1200 MHz, zero hangs.
+- dmesg post-smoke: no new lines (clean). /tmp 1%. Board left idle, module loaded.
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 08:55) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
 
 - Board up 1h13m (same boot as recovery), ko 429fbbad staged+loaded, watchdog armed
   (1min), cpu-derate.service enabled, boost target readback 1200000000.
@@ -1000,3 +1010,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 06:30 — **BOARD STILL HUNG — offline: return watcher positive branch PROVEN.** Liveness re-checked (.178 no route after retry) — 01:08 hang persists ~5.4 h, physical power cycle (unplug 30-60 s) still required. Closed the last untested link in auto-recovery: strace confirmed the watcher actively polls .178 (caught its ssh mid-poll), and its exact probe line was run against fatbird's own sshd with the deploy key temporarily authorized — POSITIVE-BRANCH PASS (recovery would fire on board return), key revoked immediately. With last tick's flock test, the watcher path is end-to-end validated; only recover-verify's board-side steps await the first real run.
 - 2026-12-10 07:15 — **BOARD STILL HUNG — no-op tick.** Liveness re-checked (.178 no route after retry, ARP INCOMPLETE) — 01:08 hang persists ~6.1 h, physical power cycle (unplug 30-60 s) still required. Return watcher pid 3162838 alive and polling (log clean, no return event); kit unchanged (ko 429fbbad staged, positive branch proven). No offline work invented per protocol.
 |- 2026-12-10 08:05 — **BOARD RECOVERED + auto-recovery chain PROVEN IN THE FIELD.** User power-cycled ~07:40; return watcher fired 07:40:58 and ran recover-verify.sh rc=0 unattended (watchdog armed readback, ko 429fbbad re-staged+loaded, CONFIRM-PASS 300/300 @4,002,780 B, derate persisted) — the whole kit validated end-to-end on its first real run. Fleet clock policy (1200 MHz SCP-safe, user order) aligned: derate scripts defaulted 1536->1200, cpu-derate.service reinstalled + readback-verified (unit ExecStart + live target + dmesg SYS_PLL 1200000000). 1200 MHz encode validation: 300f 1080p@4M = 300/300 frames, 4,004,948 B (±3 B vs baseline — RC clock-independent), wall 17.0 s (+16% render-side vs 1536), zero hangs. Board left: ko loaded, /tmp clean, derated 1200 persisted. No queued steps.
+- 2026-12-10 09:07 — **HEALTH TICK PASS (routine).** Board up 1h27m same boot, ko 429fbbad + watchdog 1min + 1200 MHz derate all verified. confirm-1080: 300/300 frames, 4,002,790 B, wall 16.4 s, zero hangs, dmesg clean, /tmp 1%. No queued steps — health-check pattern only.
