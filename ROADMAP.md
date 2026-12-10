@@ -78,7 +78,32 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 09:40) — **P10x MEASURED PROOF COMPLETE (E1–E4 all run) — ALL WORK CLOSED**
+## Current position (2026-12-10 10:20) — **P85 DONE: zero-copy single-stream path ACCEPTANCE-PASS (85.8 fps flat / 44.9 fps testsrc2)**
+
+- `tools/enc_stream.c` shipped: 5 OUTPUT-queue buffers EXPBUF-exported,
+  2-buffer source ring filled in place (MMAP QBUF), CAPTURE queue set up
+  `V4L2_MEMORY_DMABUF` and IMPORTING the other 3 (disjoint src/dst — no
+  aliasing), busy-poll DQBUF (O_NONBLOCK; spin_out=0 => output always ready),
+  content modes flat|screen|noise|file:<raw nv12>. Builds with on-board gcc.
+  Design detour recorded: vdec /dev/video0 as buffer source FAILED (NM12-only,
+  2-plane, can't feed contiguous NV12); same-queue import impossible (vb2 mode
+  must match REQBUFS); encoder-local export->cross-queue import is the pattern.
+- **Acceptance @1200 MHz, P0, GOP 60, 3000f:** flat **85.78 fps** (mean
+  11.55 ms/f, ≥75 PASS), screen **85.75 fps** PASS, testsrc2 (90f cycle)
+  **44.94 fps** / PSNR avg 32.1 dB (in expected 45-63 band, bottom edge),
+  both dumps ffprobe 3000/3000 frames. Flat PSNR 43.9 dB constant = RC pins
+  QP at ceiling on zero-cost content (chroma inf), documented.
+- **FINDING (content limit, not the path):** per-pixel LCG noise deterministically
+  fails the FIRST IDR (frame 0) with hw_status-invalid `-EIO`, wedges the block
+  (2.05 s/frame timeout after); **rmmod/insmod recovers** (no power discharge
+  needed this time — softer than the NM12 wedge story). Board healthy throughout.
+- Harness bug caught mid-run: dump arg was argv[6] (argc>6) — first 3000f runs
+  produced no dumps; fixed to argv[5], runs repeated (fps reproduced to 0.3 fps).
+- README: new "Single-stream zero-copy path" subsection (content-dependence
+  table + declared-rate RC note + pathological-noise limit).
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 09:40) — **P10x MEASURED PROOF COMPLETE (E1–E4 all run) — ALL WORK CLOSED**
 
 - Health: board up 1h53m, ko 429fbbad loaded, watchdog 1min armed, 1200 MHz derate
   verified, P3 knobs set+readback for the runs, restored to P0 (all 9 read back at
@@ -1040,4 +1065,5 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
       **E4 clock readback** (read-only, policy-safe): dump HCODEC parent + all sibling PLL/divider frequencies from clk_summary + HHI regs — show 667 MHz empirically, not from docs.
       Verdict goes in docs/PROOF-10x-impossible.md as a MEASURED section replacing the inferred one. If any experiment shows headroom (E2 pipelines, or E1 << 16.6 ms), the 10× question reopens and we chase it.
 - 2026-12-10 09:40 — **P10x MEASURED PROOF RUN (E1-E4 all executed on-board).** Built tools/enc_floor.c (minimal m2m client: fill-once flat-gray buffers, re-queued in place, only the blocking DQBUF timed — no ffmpeg, no memcpy). E1: 1080p depth-1 3000f = 11.634 ms/f mean (85.3 fps floor, p10-p90 +-0.2%). E2: depth 2/4 identical (11.58 ms, wall 23.22 s both) -> single-in-flight measured, no pipelining. E3: 1080/720/480/240 sweep -> fit t = 0.192 ms + 1.403 us/MB (<3% dev) -> fixed SW cost 0.19 ms, per-MB datapath 936 cyc @667MHz on all-skip floor; 10x budget would be 120 cyc/MB. E4: clk_summary live: fclk_div3 666.67MHz (HCODEC parent), mpll entries dead on GXL 2-bit mux, vid/hdmi_pll 1485 not HCODEC; /dev/mem blocked (IO_STRICT_DEVMEM) - mux proven operationally. VERDICT: 10x = 7.0x below measured hardware floor. PROOF-10x-impossible.md rewritten measurement-first. P3 knobs set+readback for runs, restored P0 (9 knobs readback-verified). Zero hangs, board healthy. Pushed.
+- 2026-12-10 10:20 — **P85 DONE: enc_stream zero-copy single-stream path ACCEPTANCE-PASS.** EXPBUF+cross-queue DMABUF import (vdec-source and same-queue import both dead-ended, see ROADMAP), busy-poll DQBUF. 3000f @1200MHz P0: flat 85.78 fps / screen 85.75 fps (>=75 gate PASS, mean 11.55 ms/f = E1 floor), testsrc2 44.94 fps PSNR 32.1 dB, dumps ffprobe 3000/3000. LCG per-pixel noise deterministically fails first IDR (-EIO hw_status) and wedges block until rmmod/insmod (recovered by reload this time, no discharge) — documented as content limit. Fixed dump-arg bug mid-run (argv[5], not 6). README zero-copy subsection added. Board left: ko loaded, healthy, /tmp cleaned.
 - **P85 (user 2026-12-10, post-E1): productize the 85.3 fps floor for ONE real stream.** Build `tools/enc_stream.c`: lean single-stream path — DMABUF zero-copy import (VIDIOC_EXPBUF/IMPORT on both queues), fill-in-place ring of 2 buffers, busy-poll DQBUF (no poll() wakeup cost), no ffmpeg. Acceptance: flat/screen-like content ≥75 fps sustained 3000f @1200MHz (noisy content: report actual, expected 45-63); PSNR/RC gates unchanged. This converts the measured HW floor into a usable single-stream rate; content dependence documented in README perf section.

@@ -107,6 +107,34 @@ force-skip *costs* ~4 dB; the gains only appear when ME actually struggles
 (noisy/complex content). Recommendation: P3 for throughput-bound noisy
 content, P0/P2 for quality-sensitive simple content.
 
+### Single-stream zero-copy path (`tools/enc_stream.c`, 2026-12-10)
+
+The measured 85.3 fps flat-content floor (see `docs/PROOF-10x-impossible.md`)
+is reachable by a real client without ffmpeg: `enc_stream` allocates 5 DMA
+buffers on the OUTPUT queue, exports them (`VIDIOC_EXPBUF`), fills the 2-buffer
+source ring in place, and **imports** the other 3 into the CAPTURE queue
+(`V4L2_MEMORY_DMABUF` QBUF) so the bitstream lands in buffers a downstream
+consumer takes over the same dma-buf — zero copies across driver boundaries.
+DQBUF is busy-polled (`O_NONBLOCK` spin), removing poll()/wakeup latency.
+Measured 3000-frame sustained @1200 MHz, P0, GOP 60, 4M target declared at 30 fps:
+
+| content | steady fps | mean ms/f | frames | PSNR |
+|---|---|---|---|---|
+| flat gray (screen-like) | **85.8** | 11.55 | 3000/3000 | 43.9 dB (chroma inf; RC pins QP at ceiling on zero-cost content) |
+| screen (gray + solid windows) | **85.8** | 11.57 | — | — |
+| testsrc2 (noisy, 90-frame cycle) | **44.9** | 18.7 | 3000/3000 | 32.1 dB avg |
+
+Content dependence is the whole story: the block is flat-out at ~11.6 ms/frame
+on anything compressible, and ME work dominates on noise. Note the RC budgets
+per-frame at the *declared* rate — feeding 45 fps against a 30 fps declaration
+lands the real bitrate at ~target x actual/declared (6-7 Mbps here); declare
+the true rate with `S_PARM` when constant bitrate matters.
+
+**Pathological content:** per-pixel random (LCG) noise deterministically fails
+the first IDR (`hw_status` invalid -> `-EIO`) and wedges the block until
+`rmmod`+`insmod`; real camera noise (testsrc2-class) is fine. The failure is
+in the intra search on incompressible frames, not in the zero-copy path.
+
 ## Known limitations
 
 * **CAVLC only.** The GXL ucode blob (`gxl_h264_enc.bin`) is CAVLC; the CABAC
