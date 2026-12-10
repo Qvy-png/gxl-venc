@@ -30,7 +30,8 @@ echo "uptime: $(timeout 15 ssh $SSHOPT qvy@$BOARD 'uptime -p' 2>&1)"
 md5sum "$KO" | grep -q "^$KO_MD5" || FAIL "local ko md5 mismatch"
 timeout 30 scp -i "$KEY" -o BatchMode=yes -o ConnectTimeout=8 -q \
   "$KO" /home/qvy/Code/gxl-venc/scripts/confirm-1080.sh \
-  /home/qvy/Code/gxl-venc/scripts/derate-cpu.sh qvy@$BOARD:/tmp/ \
+  /home/qvy/Code/gxl-venc/scripts/derate-cpu.sh \
+  /home/qvy/Code/gxl-venc/scripts/persist-derate.sh qvy@$BOARD:/tmp/ \
   || FAIL "scp re-stage failed"
 SB 20 "md5sum /tmp/amvenc_avc_gxl.ko | grep -q '^$KO_MD5' && echo STAGE-OK" | grep -q STAGE-OK \
   || FAIL "ko md5 mismatch on board"
@@ -46,10 +47,14 @@ echo "--- confirm-1080 ---"
 OUT=$(SB 240 "bash /tmp/confirm-1080.sh"); echo "$OUT"
 echo "$OUT" | grep -q CONFIRM-PASS && echo "RC-BASELINE: PASS" || echo "RC-BASELINE: MISMATCH (see output above)"
 
-# 6. derate CPU boost to 1536 MHz (stability policy; encode is HCODEC-bound)
-echo "--- derate-cpu ---"
-OUT=$(SB 30 "bash /tmp/derate-cpu.sh 1536000000"); echo "$OUT"
-echo "$OUT" | grep -q DERATE-PASS && echo "DERATE: PASS (1536 MHz)" || echo "DERATE: FAILED (check boost dev)"
+# 6. derate CPU boost to 1536 MHz AND persist it (survives future forced reboots;
+#    stability policy; encode is HCODEC-bound so ~zero cost)
+echo "--- persist-derate ---"
+SB 20 "cp /tmp/derate-cpu.sh /usr/local/sbin/ && chmod 755 /usr/local/sbin/derate-cpu.sh && echo SBIN-OK" | grep -q SBIN-OK \
+  || echo "WARN: could not install /usr/local/sbin/derate-cpu.sh"
+OUT=$(SB 30 "bash /tmp/persist-derate.sh 1536000000"); echo "$OUT"
+echo "$OUT" | grep -q PERSIST-PASS && echo "DERATE: PASS (1536 MHz, persisted via cpu-derate.service)" || echo "DERATE: FAILED (falling back to one-shot)"
+echo "$OUT" | grep -q PERSIST-PASS || SB 30 "bash /tmp/derate-cpu.sh 1536000000"
 
 # 7. post-run dmesg sanity
 echo "--- dmesg tail ---"

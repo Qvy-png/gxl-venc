@@ -78,7 +78,25 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 03:20) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: full recovery checklist scripted as one host-side command**
+## Current position (2026-12-10 03:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate made PERSISTENT (closes post-reboot exposure window)**
+
+- Liveness re-confirmed dead (retry ping, LAN sweep — no aml-p295-test lease; both
+  UART ports silent, 0 bytes in 5 s each). Hang persists since ~01:08 (~2.6 h).
+  **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+- Offline prep this tick: found + closed a real gap in the mitigation plan — after
+  every forced power cycle the board reboots at the 1632 MHz boost DEFAULT and
+  stays exposed to the marginal-silicon hang signature until the loop catches up.
+  **scripts/persist-derate.sh** installs the derate as a board-side
+  `cpu-derate.service` oneshot (derate-cpu.sh → /usr/local/sbin, enable+start+
+  readback verify, idempotent). recover-verify.sh step 6 now persists instead of
+  one-shot derating (with one-shot fallback). Syntax-checked; not board-tested
+  (board dead — first run after recovery validates it).
+- NEXT TICK: (1) quick ping — if board is BACK, run recover-verify.sh end-to-end
+  (closes RC question + persists 1536 MHz derate in one pass); (2) if still dead,
+  offline item or no-op; (3) if hangs recur at 1536 MHz, WiFi 8189es race is back
+  as suspect (see 02:45 diagnosis).
+
+## Previous position (2026-12-10 03:20) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: full recovery checklist scripted as one host-side command**
 
 - Liveness re-confirmed dead: .178/.174 no route/no ARP (retry), LAN sweep 12 hosts,
   **no aml-p295-test lease** — the ~01:08 hang persists. **PHYSICAL POWER CYCLE
@@ -785,3 +803,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 02:18 — **BOARD STILL HUNG — offline prep tick.** Full re-check: .178/.174 no route/ARP (retries), LAN nmap sweep 14 hosts with no p295 lease, UART = rouge-c console (no p295 tap). Physical power cycle (unplug 30-60 s) still required. Offline: scripts/confirm-1080.sh written (exact 00:20 baseline repro, expect 4,004,945 B, PASS/MISMATCH verdict) so next tick closes the RC question in one shot; ko 429fbbad + repo state verified clean/pushed.
 - 2026-12-10 02:45 — **BOARD STILL HUNG — offline hang diagnosis.** Encoder-free hard hangs (22:33/22:52/01:08: silent, no pstore, sysrq dead, watchdog unfired) root-caused offline: WiFi 8189es suspect downgraded (both cached revs carry the chdef={} fix); prime suspect = marginal silicon at 1632MHz CPU boost (exact rouge-c signature, same 7.2 tree; p295 1632-validation was 6.18-only). Boost driver has runtime sysfs knob /sys/devices/platform/cpu-boost/boost -> scripts/derate-cpu.sh (1536MHz + readback) committed as test+mitigation for next tick. UART ttyUSB0 now on a rouge-family board (not p295) — untouched beyond read-only.
 - 2026-12-10 03:20 — **BOARD STILL HUNG — offline: one-shot recovery orchestrator.** Liveness re-checked (.178/.174 no route/ARP after retry, 12-host LAN sweep, no p295 lease) — ~01:08 hang persists, physical power cycle (unplug 30-60 s) still required. Offline prep: scripts/recover-verify.sh (host-side) chains the whole next-tick checklist — re-stage ko 429fbbad + confirm-1080 + derate-cpu with md5 verify, insmod + /dev/video1, RC baseline confirm (expect 4,004,945 B), derate to 1536 MHz readback, dmesg — timeout-wrapped with early-exit verdicts. Syntax-checked; sudo kept top-level per board pitfall.
+- 2026-12-10 03:45 — **BOARD STILL HUNG — offline: derate persisted.** Liveness re-checked (ping retry, LAN sweep no p295 lease, both UARTs silent 0 B/5s) — 01:08 hang persists ~2.6 h, physical power cycle (unplug 30-60 s) still required. Gap closed: post-reboot window at 1632 MHz default boost left the board exposed to the marginal-silicon hang until the loop caught up; scripts/persist-derate.sh installs cpu-derate.service oneshot on the board (idempotent, readback-verified), recover-verify.sh step 6 now persists the 1536 MHz derate with one-shot fallback. Syntax-checked, board-test deferred to recovery run.
