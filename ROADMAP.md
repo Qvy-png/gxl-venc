@@ -4,8 +4,8 @@ Source of truth for the `enc-work-loop` cron job. Each tick: read this file, do 
 bounded step, update the checklist + worklog, commit. Full technical state lives in
 the `gxl-hcodec-enc-port` skill; this file is the task list + progress log.
 
-Board: **aml-p295-test @ 192.168.1.178 (WiFi ONLY since 2026-12-09 ~21:00 — wired .174 is gone)**, kernel 7.2.15-edge-meson64 (extlinux l0).
-HEVC decoder work lives on the WALL PANEL (.104, aml-q96x-rouge) — never touch .104 from this loop.
+Board: **aml-rouge-p295 @ 192.168.1.178 (WiFi ONLY since 2026-12-09 ~21:00 — wired .174 is gone)**, kernel 7.2.15-edge-meson64 (extlinux l0).
+HEVC decoder work lives on the WALL PANEL (.104, aml-rouge-291) — never touch .104 from this loop.
 LIVE JOURNAL: append one line per meaningful action to /home/qvy/work-journals/enc.log
 (`echo "$(date +%H:%M) <action + key number>" >> ...`) — a forwarder relays to the user live.
 Session `20261208_210103_fbed1e` ("Access TV box at .174") is SUPERSEDED by this loop.
@@ -205,7 +205,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
   chain, fully successful**: watchdog readback armed (1min), ko 429fbbad re-staged
   + loaded, CONFIRM-PASS (300/300, 4,002,780 B @1536), derate persisted. Watcher
   exited after recovery by design.
-- **Fleet clock policy applied (user order 2026-12-10: ALL S905W at SCP-safe
+- **Fleet clock policy applied (user order 2026-12-10: ALL S905L2 at SCP-safe
   1200 MHz):** board was live at 1200 (fleet patch applied out-of-band) but
   cpu-derate.service still persisted 1536 → would have re-raised on next reboot.
   Fixed: derate-cpu.sh / persist-derate.sh / recover-verify.sh defaults now
@@ -262,7 +262,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 06:06) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery now AUTOMATIC (return watcher running)**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + nmap /24
-  sweep = 10 hosts, no aml-p295-test lease). Hang persists since ~01:08 (~4.9 h).
+  sweep = 10 hosts, no aml-rouge-p295 lease). Hang persists since ~01:08 (~4.9 h).
   **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
 - Offline this tick: closed the last latency gap in the recovery path —
   **scripts/p295-return-watcher.sh** deployed and RUNNING on fatbird (pid 3162838,
@@ -284,7 +284,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 05:43) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: recovery kit statically validated (shellcheck clean)**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + nmap /24
-  sweep = 8 hosts, no aml-p295-test lease; both UART ports silent 0 B/5 s,
+  sweep = 8 hosts, no aml-rouge-p295 lease; both UART ports silent 0 B/5 s,
   re-enumerated 05:28). Hang persists since ~01:08 (~4.6 h). **PHYSICAL POWER
   CYCLE STILL REQUIRED (unplug 30–60 s).**
 - Offline validation this tick: the never-board-tested recovery kit got a full
@@ -301,7 +301,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 05:20) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: tiered derate strategy documented**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + full /24
-  sweep = 11 hosts, no aml-p295-test lease; both UART ports silent 0 B/5 s).
+  sweep = 11 hosts, no aml-rouge-p295 lease; both UART ports silent 0 B/5 s).
   Hang persists since ~01:08 (~4.2 h). **PHYSICAL POWER CYCLE STILL REQUIRED
   (unplug 30–60 s).**
 - Offline this tick: encoded the fallback ladder into scripts/derate-cpu.sh —
@@ -316,7 +316,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 04:51) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery gap CLOSED (watchdog was never armed; persist-watchdog.sh added)**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + full /24
-  ping sweep, no aml-p295-test entry). Hang persists since ~01:08 (~3.7 h).
+  ping sweep, no aml-rouge-p295 entry). Hang persists since ~01:08 (~3.7 h).
   **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
 - Offline root-cause of the *recovery* gap (why 4 hangs all needed a human):
   read `meson_gxbb_wdt.c` + `meson-gx.dtsi` in the rouge 7.2 tree — the
@@ -342,7 +342,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 04:26) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate mitigation PROVEN vs meson-gxl-cpu-boost driver source**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry, 10-host LAN
-  sweep, no aml-p295-test lease). Hang persists since ~01:08 (~3.3 h).
+  sweep, no aml-rouge-p295 lease). Hang persists since ~01:08 (~3.3 h).
   **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
 - Offline verification this tick: read the actual `meson-gxl-cpu-boost` driver
   source (rouge patch 0003) — the runtime derate is **structurally sound**:
@@ -361,7 +361,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 
 ## Previous position (2026-12-10 03:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: derate made PERSISTENT (closes post-reboot exposure window)**
 
-- Liveness re-confirmed dead (retry ping, LAN sweep — no aml-p295-test lease; both
+- Liveness re-confirmed dead (retry ping, LAN sweep — no aml-rouge-p295 lease; both
   UART ports silent, 0 bytes in 5 s each). Hang persists since ~01:08 (~2.6 h).
   **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
 - Offline prep this tick: found + closed a real gap in the mitigation plan — after
@@ -380,7 +380,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 03:20) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: full recovery checklist scripted as one host-side command**
 
 - Liveness re-confirmed dead: .178/.174 no route/no ARP (retry), LAN sweep 12 hosts,
-  **no aml-p295-test lease** — the ~01:08 hang persists. **PHYSICAL POWER CYCLE
+  **no aml-rouge-p295 lease** — the ~01:08 hang persists. **PHYSICAL POWER CYCLE
   STILL REQUIRED (unplug 30–60 s).**
 - Offline prep this tick: **scripts/recover-verify.sh** committed — host-side
   one-shot that runs the ENTIRE next-tick checklist in order (liveness retry →
@@ -397,7 +397,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 02:45) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: hang root-cause narrowed to marginal CPU boost, derate script ready**
 
 - Liveness re-confirmed: .178/.174 no route/no ARP (retry), LAN sweep 12 hosts,
-  **no aml-p295-test lease**. UART ttyUSB0 re-enumerated 01:16 and now carries a
+  **no aml-rouge-p295 lease**. UART ttyUSB0 re-enumerated 01:16 and now carries a
   rouge-family u-boot console (fdtfile=q96x-rouge, .127 rouge-b down → likely
   rouge-b/ge2d loop's board) — only Ctrl-C + read-only cmds sent, NOT p295, left alone.
 - **OFFLINE DIAGNOSIS of the recurring encoder-free hard hangs** (22:33, 22:52, 01:08 —
@@ -423,7 +423,7 @@ follow-ups in the final report instead of asking. Done = working encoder on 7.2 
 ## Previous position (2026-12-10 02:18) — **BOARD STILL HARD-HUNG (power cycle needed) — offline prep: confirm script ready**
 
 - Re-checked liveness: .178/.174 no route/no ARP (retries), full LAN nmap sweep (14 hosts:
-  wall panel .104, rouge-c .197, rouge-d .136 present — **no aml-p295-test lease**),
+  wall panel .104, rouge-c .197, rouge-d .136 present — **no aml-rouge-p295 lease**),
   ttyUSB0 carries rouge-c's u-boot console (ARP-retry spam), ttyUSB1 silent → no p295 path.
 - Offline prep this tick: **scripts/confirm-1080.sh** committed — one-shot on-board
   reproduction of the exact 00:20 baseline smoke (testsrc 1920x1080 requested size,
@@ -1042,7 +1042,7 @@ Next tick: R (README) + 30-min soak on style ko.
   encode without hang (4K output undersized 6.3M vs 16M requested — pixel-validity
   of >1080p UNVERIFIED, needs decode-back+PSNR pass before claiming). Harness notes:
   no /usr/bin/time on board (use date+%s.%N + ffmpeg -benchmark); psnr parse failed
-  (empty) — rerun with corrected grep. Paper spec: S905W datasheet claims H.264
+  (empty) — rerun with corrected grep. Paper spec: S905L2 datasheet claims H.264
   encode up to 1080p60 + JPEG encode (JPEG path NOT in our port).
 - 2026-12-09 16:40 — **>1080p CLAIM REFUTED (verification of main-session probe).** Decode-back of fb_1440p/fb_4k: both coded 1920x1088 (silent S_FMT clamp), 1:1 frame counts, but pixel-garbage — PSNR 10.3 dB vs faithful reference (testsrc2 scaled to negotiated size), visually sheared/folded. Mechanism: ffmpeg h264_v4l2m2m ignores the clamped S_FMT return and feeds oversized buffers; driver encodes with clamped stride -> fold. 4K "undersized bitrate" was this, not RC. Encoder max = 1080p-class (datasheet-consistent). README limitation added; next step queued: reject oversize with -EINVAL in venc_s_fmt_out. Board cleaned (module rmmod, /tmp 1%, main-session logs kept).
   FOLLOW-UP VERIFICATION (same session): the 1440p/4K probes were FALSE SUCCESS —

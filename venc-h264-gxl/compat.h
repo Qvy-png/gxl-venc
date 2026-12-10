@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
  * Minimal stand-ins for the Amlogic vendor-kernel APIs used by encoder.c,
- * implemented on mainline for GXL / S905W (meson-gxlx2).
+ * implemented on mainline for GXL / S905L2 (meson-gxlx2).
  * Derived from ray38080289's SM1 compat layer (meson-sm1-codecs), reworked
  * for GX: real AO power ops (SM1 stubs are wrong here), HHI_MPEG_CLK_CNTL
  * gate, gx-vdec node binding, no "dos" clk.

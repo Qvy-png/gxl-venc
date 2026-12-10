@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
  * gxl-hcodec-probe — Phase-0 existence probe for the Amlogic HCodec AVC
- * encoder block on meson-gxl (S905W). READ-mostly; the only writes are:
+ * encoder block on meson-gxl (S905L2). READ-mostly; the only writes are:
  *   - HHI_MPEG_CLK_CNTL vdec clock gate (saved & restored on exit)
  *   - with do_init=1: DOS_SW_RESET1 / DOS_MEM_PD_HCODEC / DOS_GEN_CTRL0
  *     init-style pulses (same sequence the vendor avc_poweron uses)

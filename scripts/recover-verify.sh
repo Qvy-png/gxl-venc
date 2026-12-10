@@ -1,6 +1,6 @@
 #!/bin/bash
 # recover-verify.sh — HOST-side (fatbird) one-shot for the tick after a physical
-# power cycle of aml-p295-test. Runs the full ROADMAP next-step checklist:
+# power cycle of aml-rouge-p295. Runs the full ROADMAP next-step checklist:
 # liveness -> uptime verify -> re-stage ko+scripts (tmpfs wiped) -> insmod ->
 # confirm-1080 baseline repro -> derate CPU to 1200 (fleet clock policy) -> dmesg.
 # Every board touch is timeout-wrapped; aborts early with a clear verdict line.

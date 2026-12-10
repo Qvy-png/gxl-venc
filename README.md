@@ -1,6 +1,6 @@
-# gxl-venc — HCodec H.264 encoder port for Amlogic GXL (S905W)
+# gxl-venc — HCodec H.264 encoder port for Amlogic GXLX2 (S905L2)
 
-Hardware H.264 encoding on meson-gxlx2 (S905W, 1 GB RAM) mainline Linux via the
+Hardware H.264 encoding on meson-gxlx2 (S905L2, 1 GB RAM) mainline Linux via the
 Amlogic **HCodec** block (in-house AVC encoder, CAVLC, 1080p-class, IRQ SPI 45
 "mailbox_2"). Not the Hantro H1 — that path is RK3399 only. No HEVC encode
 exists on GXL (WAVE420L is SM1+ only).
@@ -38,7 +38,7 @@ the same `gx-vdec` DT node / DOS clock domain).
    `DOS_SW_RESET1` pulse → `DOS_GCLK_EN0[26:12]=0x7fff` →
    `DOS_MEM_PD_HCODEC=0` → `GEN_CTRL0` toggle. Clocking while asleep/isolated
    = instant CBUS hang.
-3. **Any console printk in the encode hot path hard-hangs this S905W**
+3. **Any console printk in the encode hot path hard-hangs this S905L2**
    (bisect-proven, even process-context `pr_info` between submissions).
    Instrumentation must use a ring buffer dumped at rmmod (`perf-instrument`
    branch).
@@ -182,7 +182,7 @@ in the intra search on incompressible frames, not in the zero-copy path.
 
 ## Board facts
 
-- aml-p295-test: wired `192.168.1.174` / wifi `.178` (warm reboots can stall
+- aml-rouge-p295: wired `192.168.1.174` / wifi `.178` (warm reboots can stall
   the PHY — try the other interface), user `qvy` (pw `q`, sudo), deploy key
   `deploy_key` (gitignored). CMA 256 MB — ample for 1080p NV12 pools.
 - systemd holds `/dev/watchdog0` (RuntimeWatchdog=1 min) — kernel hangs

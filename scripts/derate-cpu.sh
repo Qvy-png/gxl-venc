@@ -5,7 +5,7 @@
 # rouge-c's proven marginal 1632MHz hang). Encoder throughput is HCODEC-bound,
 # so 1536 MHz costs the encode path ~nothing; user policy = stability first.
 # Usage (root, on board): bash derate-cpu.sh [target_hz]   (default 1200000000)
-# FLEET CLOCK POLICY (user order 2026-12-10): ALL S905W boards run SCP-safe
+# FLEET CLOCK POLICY (user order 2026-12-10): ALL S905L2 boards run SCP-safe
 # 1200 MHz — this supersedes the tier-1 1536 default; 1200 is now tier-1.
 # DRIVER-VERIFIED (2026-12-10, patch 0003 source): boost_store updates bp->target
 # on success, so the driver's one-shot delayed re-boost (probe+15 s) keeps our

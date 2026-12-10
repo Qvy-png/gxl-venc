@@ -2923,7 +2923,7 @@ static s32 avc_poweron(u32 clock)
 	/*
 	 * GXL/GXBB bring-up fix (probe-validated 2026-12-06): the ISO release
 	 * MUST precede the hcodec clock enable — enabling HHI_VDEC_CLK_CNTL
-	 * while the block is still isolated hard-hangs the CBUS on S905W.
+	 * while the block is still isolated hard-hangs the CBUS on S905L2.
 	 * Vendor order (clock -> mem -> ISO) works only on SM1+.
 	 */
 	if (get_cpu_type() < MESON_CPU_MAJOR_ID_G12A) {

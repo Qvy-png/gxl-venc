@@ -21,7 +21,7 @@ diff = 0 lines).
   driver (vendor comment: "currently disable half and sub pixel"); quarter-pel
   refinement is performed internally by the ucode regardless.
 - **GXL gating:** enum order GXBB 0x1f < GXTVBB 0x20 < **GXL 0x21** < TXL 0x23.
-  So on S905W: the `>= GXTVBB` blocks (V3 MV_SAD_TABLE, IPRED weights, CBR
+  So on S905L2: the `>= GXTVBB` blocks (V3 MV_SAD_TABLE, IPRED weights, CBR
   table, SAD_CONTROL_1 shift-strip, and the InitEncodeWeight zeroing of
   me_f_skip_*/me_mv_weight_*) are **ACTIVE**; the `>= TXL` V5 block is **not**.
 

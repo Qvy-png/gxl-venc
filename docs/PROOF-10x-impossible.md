@@ -1,4 +1,4 @@
-# Why 10× encoder throughput is physically impossible on the S905W — MEASURED
+# Why 10× encoder throughput is physically impossible on the S905L2 — MEASURED
 
 User directive 2026-12-10: *"make it at least 10x faster. If you can't, prove why."*
 First pass was an inferred argument; the user rejected it: *"prove it's impossible by
@@ -109,7 +109,7 @@ zero-copy DMABUF (≤0.19 ms/frame ≈ 1.02× at real-content rates) and CPU-sid
 recovery by returning p295 to 1536 MHz (policy call, render-side only).
 
 Context that agrees with the measurements (not the basis of the proof): the
-S905W datasheet claims 1080p60 encode — we measured 60.2 fps at real content
+S905L2 datasheet claims 1080p60 encode — we measured 60.2 fps at real content
 and 85.9 fps at the flat-content floor, i.e. the port is at/above spec.
 
 — reproducible: `tools/enc_floor.c` (build on-board with native gcc),
