@@ -78,7 +78,28 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 06:06) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery now AUTOMATIC (return watcher running)**
+## Current position (2026-12-10 06:30) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: return watcher fully validated (positive branch PROVEN)**
+
+- Liveness re-confirmed dead (.178 no route after retry; hang persists since
+  ~01:08, ~5.4 h). **PHYSICAL POWER CYCLE STILL REQUIRED (unplug 30–60 s).**
+- Offline this tick: closed the last untested link in the auto-recovery chain —
+  the return watcher's **positive branch had never executed**. Validated live:
+  (1) strace confirmed the watcher is actively polling (caught its `ssh
+  qvy@192.168.1.178 echo ALIVE` mid-poll); (2) ran the watcher's EXACT probe
+  line against fatbird's own sshd with the deploy key temporarily authorized
+  → **POSITIVE-BRANCH PASS** (grep-ALIVE fires, recovery would launch); key
+  revoked from authorized_keys immediately after (4 lines remain, none ours).
+  Combined with last tick's flock double-run test, the watcher path is now
+  end-to-end proven except recover-verify.sh's board-side steps (shellchecked,
+  dry-reviewed; first real run = recovery).
+- NEXT TICK: (1) check `tail ~/work-journals/p295-return-watcher.log` + journal —
+  if the watcher already fired, VERIFY its verdicts (uptime -p, ko loaded,
+  confirm-1080 size 4,004,945 B, derate readback 1536, watchdog RuntimeWatchdogUSec
+  ≠ 0) rather than re-running; (2) if board still dead and watcher still polling,
+  offline item or no-op; (3) if hangs recur at 1536 MHz, drop derate-cpu.sh to
+  tier-2 (1200 MHz) before re-suspecting WiFi.
+
+## Previous position (2026-12-10 06:06) — **BOARD STILL HARD-HUNG (power cycle needed) — offline: self-recovery now AUTOMATIC (return watcher running)**
 
 - Liveness re-confirmed dead (.178/.174 no route/no ARP after retry + nmap /24
   sweep = 10 hosts, no aml-p295-test lease). Hang persists since ~01:08 (~4.9 h).
@@ -910,3 +931,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 05:20 — **BOARD STILL HUNG — offline: tiered derate documented.** Liveness re-checked (.178/.174 no route/ARP after retry, 11-host /24 sweep no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.2 h, physical power cycle (unplug 30-60 s) still required. Offline: derate-cpu.sh now documents the fallback ladder tier-1 1536 -> tier-2 1200 MHz (50x24 exact multiple, rouge-c SCP-safe point) before WiFi re-suspicion; encode is HCODEC-bound so tier-2 costs ~nothing. Recovery kit unchanged (recover-verify.sh runs persist-watchdog + persist-derate + confirm-1080 in one pass once board returns).
 - 2026-12-10 05:43 — **BOARD STILL HUNG — offline: recovery kit statically validated.** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 8 hosts no p295 lease, both UARTs silent 0 B/5 s) — 01:08 hang persists ~4.6 h, physical power cycle (unplug 30-60 s) still required. Offline: containerized shellcheck over all 5 recovery-kit scripts — 0 warnings at -S warning;  info-level hits all intentional (SSH option word-splitting by design, echo-only verdict lines). ko md5 429fbbad re-confirmed. Nothing to fix; kit fully pre-validated for the recovery run.
 - 2026-12-10 06:06 — **BOARD STILL HUNG — offline: recovery made AUTOMATIC (return watcher).** Liveness re-checked (.178/.174 no route/ARP after retry, nmap /24 sweep 10 hosts no p295 lease) — 01:08 hang persists ~4.9 h, physical power cycle (unplug 30-60 s) still required. scripts/p295-return-watcher.sh deployed as a persistent fatbird process (pid 3162838, TTL 24 h): 30 s SSH-liveness poll on .178 -> on return: 20 s settle + recover-verify.sh + verdict forwarded to live journal. recover-verify.sh gained a flock self-guard (fd 9 on /tmp/p295-recover.lock) so a concurrent cron tick cannot double-run recovery — tested: second invocation refuses with clean RECOVER-FAIL. Watcher restart lesson: never edit a running bash script in place (byte-offset reads) — kill + relaunch after patching.
+- 2026-12-10 06:30 — **BOARD STILL HUNG — offline: return watcher positive branch PROVEN.** Liveness re-checked (.178 no route after retry) — 01:08 hang persists ~5.4 h, physical power cycle (unplug 30-60 s) still required. Closed the last untested link in auto-recovery: strace confirmed the watcher actively polls .178 (caught its ssh mid-poll), and its exact probe line was run against fatbird's own sshd with the deploy key temporarily authorized — POSITIVE-BRANCH PASS (recovery would fire on board return), key revoked immediately. With last tick's flock test, the watcher path is end-to-end validated; only recover-verify's board-side steps await the first real run.
