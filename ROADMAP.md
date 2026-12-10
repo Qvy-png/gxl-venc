@@ -78,16 +78,18 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 11:10) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+## Current position (2026-12-10 11:25) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
 
-- Board up 3h30m (same boot as 11:00 tick — no spontaneous reboot), ko 429fbbad
-  staged+loaded, watchdog armed (1min), derate readback 1200000000, /tmp 1%.
-- Canonical confirm-1080.sh: **CONFIRM-PASS** (baseline reproduced), zero hangs.
+- Board up 3h43m (same boot as 11:10 tick — no spontaneous reboot), ko 429fbbad
+  staged+loaded, watchdog armed (1min), derate readback 1200000000, /tmp 1%,
+  temp 56 °C, 501 MB free.
+- Canonical confirm-1080.sh: **CONFIRM-PASS** — 300/300 frames, 4,002,765 B
+  (within ±15k tolerance vs 4,004,945 baseline), wall 16.4 s @1200 MHz, zero hangs.
 - dmesg post-smoke: only the documented stale ~10:07 LCG-noise `-5` burst +
-  its reload lines (uptime 8862-8983 s) — nothing new from this run.
+  its reload lines (uptime 8848-8983 s) — nothing new from this run.
 - NEXT TICK: idle unless user opens new work; health-check pattern only.
 
-## Previous position (2026-12-10 11:00)
+## Previous position (2026-12-10 11:10)
 
 - Health: board up 3h17m, ko 429fbbad, watchdog 1min armed, derate 1200 verified
   (dmesg SYS_PLL 1632→1536→1200 chain), /tmp clean. The `frame 48: -5` + reload
@@ -1102,3 +1104,4 @@ extraHeader auth). Board left: new ko loaded, /tmp wiped.
 - 2026-12-10 10:20 — **P85 DONE: enc_stream zero-copy single-stream path ACCEPTANCE-PASS.** EXPBUF+cross-queue DMABUF import (vdec-source and same-queue import both dead-ended, see ROADMAP), busy-poll DQBUF. 3000f @1200MHz P0: flat 85.78 fps / screen 85.75 fps (>=75 gate PASS, mean 11.55 ms/f = E1 floor), testsrc2 44.94 fps PSNR 32.1 dB, dumps ffprobe 3000/3000. LCG per-pixel noise deterministically fails first IDR (-EIO hw_status) and wedges block until rmmod/insmod (recovered by reload this time, no discharge) — documented as content limit. Fixed dump-arg bug mid-run (argv[5], not 6). README zero-copy subsection added. Board left: ko loaded, healthy, /tmp cleaned.
 - **P85 (user 2026-12-10, post-E1): productize the 85.3 fps floor for ONE real stream.** Build `tools/enc_stream.c`: lean single-stream path — DMABUF zero-copy import (VIDIOC_EXPBUF/IMPORT on both queues), fill-in-place ring of 2 buffers, busy-poll DQBUF (no poll() wakeup cost), no ffmpeg. Acceptance: flat/screen-like content ≥75 fps sustained 3000f @1200MHz (noisy content: report actual, expected 45-63); PSNR/RC gates unchanged. This converts the measured HW floor into a usable single-stream rate; content dependence documented in README perf section.
 - 2026-12-10 11:00 — **1200 MHz re-baseline soak DONE (P0+P3, 9000f each): P0 42.3fps/4912kbps/26.71dB (pending cell closed), P3 59.3fps/3996kbps/27.29dB — P3 dominance holds at fleet clock, derate cost ~1.5% fps. Zero hangs 18k frames. scripts/soak-1200-rebase.sh committed.**
+- 2026-12-10 11:25 — **HEALTH TICK PASS (routine).** Board up 3h43m same boot, ko 429fbbad + watchdog 1min + 1200 MHz derate verified, 56C, 501MB free. confirm-1080: 300/300 frames, 4,002,765 B, wall 16.4 s, zero hangs, dmesg clean post-smoke. No queued steps — health-check pattern only.
