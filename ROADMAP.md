@@ -78,7 +78,16 @@ Never do (regardless): boot-kernel/extlinux switches (6.18 validation), posting 
 lore/forgejo/upstream, touching the wall panel .104 or any other board. List these as
 follow-ups in the final report instead of asking. Done = working encoder on 7.2 (P/RC/S/C/R).
 
-## Current position (2026-12-10 11:00) — **1200 MHz RE-BASELINE DONE + pending P0 soak PSNR cell CLOSED — ALL WORK CLOSED**
+## Current position (2026-12-10 11:10) — **HEALTH TICK PASS — all green; ALL WORK CLOSED**
+
+- Board up 3h30m (same boot as 11:00 tick — no spontaneous reboot), ko 429fbbad
+  staged+loaded, watchdog armed (1min), derate readback 1200000000, /tmp 1%.
+- Canonical confirm-1080.sh: **CONFIRM-PASS** (baseline reproduced), zero hangs.
+- dmesg post-smoke: only the documented stale ~10:07 LCG-noise `-5` burst +
+  its reload lines (uptime 8862-8983 s) — nothing new from this run.
+- NEXT TICK: idle unless user opens new work; health-check pattern only.
+
+## Previous position (2026-12-10 11:00)
 
 - Health: board up 3h17m, ko 429fbbad, watchdog 1min armed, derate 1200 verified
   (dmesg SYS_PLL 1632→1536→1200 chain), /tmp clean. The `frame 48: -5` + reload
