@@ -33,7 +33,7 @@
 #define CK(expr) do { int _r = (expr); if (_r < 0) { \
 	perror(#expr); exit(1); } } while (0)
 
-#define NOUT 2
+#define NOUT 16
 #define NCAP 3
 #define NSRC (NOUT + NCAP)
 #define SPIN_TIMEOUT_S 10.0
@@ -353,14 +353,8 @@ int main(int argc, char **argv)
 
 		spin_out += dqbuf_spin(fd, V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE,
 				       V4L2_MEMORY_MMAP, &buf, &pl);
-		if (mode == -1) {
-			ssize_t got = read(ffd, src_map[buf.index], file_fsz);
-
-			if (got != (ssize_t)file_fsz) {
-				lseek(ffd, 0, SEEK_SET);
-				got = read(ffd, src_map[buf.index], file_fsz);
-			}
-		}
+		/* file mode: ring was pre-filled with distinct frames at
+		 * setup; recycle as-is (no per-frame re-read) */
 		qbuf_mmap(fd, V4L2_BUF_TYPE_VIDEO_OUTPUT_MPLANE, buf.index,
 			  frame_sz);
 	}
