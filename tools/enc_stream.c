@@ -244,6 +244,21 @@ int main(int argc, char **argv)
 		perror("open /dev/video1");
 		return 1;
 	}
+	/* ENC_QP=NN: constant-QP override (kills RC; tests QP lever zero-copy) */
+	{
+		const char *qs = getenv("ENC_QP");
+		if (qs) {
+			struct v4l2_control c;
+			int qp = atoi(qs);
+			c.id = V4L2_CID_MPEG_VIDEO_FRAME_RC_ENABLE; c.value = 0;
+			if (ioctl(fd, VIDIOC_S_CTRL, &c)) perror("rc-off");
+			c.id = V4L2_CID_MPEG_VIDEO_H264_I_FRAME_QP; c.value = qp;
+			if (ioctl(fd, VIDIOC_S_CTRL, &c)) perror("qp-i");
+			c.id = V4L2_CID_MPEG_VIDEO_H264_P_FRAME_QP; c.value = qp;
+			if (ioctl(fd, VIDIOC_S_CTRL, &c)) perror("qp-p");
+			printf("const-QP %d set\n", qp);
+		}
+	}
 	CK(fcntl(fd, F_SETFL, O_NONBLOCK));	/* busy-poll mode */
 
 	memset(&fmt, 0, sizeof(fmt));
