@@ -1,7 +1,7 @@
 #!/bin/bash
 # One instrumented probe run: capture the LAST probe line before the hang.
-K=/home/qvy/Code/gxl-venc/deploy_key
-B=qvy@192.168.1.174
+K=~/Code/gxl-venc/deploy_key
+B=root@board-D
 STEP=${1:-1}
 ssh -o BatchMode=yes -i $K $B "echo q | sudo -S -v" 2>/dev/null   # cache sudo creds
 ssh -o BatchMode=yes -i $K $B "sudo -n rmmod hcodec_probe >/dev/null 2>&1; sudo -n insmod /tmp/hcodec_probe.ko do_init=1 stop_at=$STEP" 2>/dev/null

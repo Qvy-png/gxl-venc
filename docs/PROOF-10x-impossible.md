@@ -3,7 +3,7 @@
 User directive 2026-12-10: *"make it at least 10x faster. If you can't, prove why."*
 First pass was an inferred argument; the user rejected it: *"prove it's impossible by
 measurement, not education."* This version is built from the P10x protocol experiments
-E1–E4, all run on p295 on 2026-12-10 with the shipped ko (429fbbad) at the fleet's
+E1–E4, all run on board-D on 2026-12-10 with the shipped ko (429fbbad) at the fleet's
 1200 MHz CPU clock and P3 encoder knobs. Harness: `tools/enc_floor.c` (committed) —
 a minimal V4L2 m2m client: buffers filled ONCE with flat gray and re-queued in place
 (zero memcpy, no ffmpeg, no lavfi); the only timed call is the blocking capture DQBUF.
@@ -106,11 +106,11 @@ empirically the operating clock, and the fastest parent the mux can reach.**
 by a factor of 7.0.** It is not a software target on this silicon; it is a
 different-hardware target. The honest remaining software gains, both ≪10×:
 zero-copy DMABUF (≤0.19 ms/frame ≈ 1.02× at real-content rates) and CPU-side
-recovery by returning p295 to 1536 MHz (policy call, render-side only).
+recovery by returning board-D to 1536 MHz (policy call, render-side only).
 
 Context that agrees with the measurements (not the basis of the proof): the
 S905L2 datasheet claims 1080p60 encode — we measured 60.2 fps at real content
 and 85.9 fps at the flat-content floor, i.e. the port is at/above spec.
 
 — reproducible: `tools/enc_floor.c` (build on-board with native gcc),
-`scripts/smatrix-p3.sh` knob block for P3, work-journals/enc.log 2026-12-10.
+`scripts/smatrix-p3.sh` knob block for P3, journals/enc.log 2026-12-10.

@@ -5,7 +5,7 @@
 # until the loop re-applies derate-cpu.sh. This installs a systemd oneshot so
 # the derate lands at boot with zero loop involvement. Idempotent.
 # Usage (root, on board): bash persist-derate.sh [target_hz]  (default 1200000000)
-# FLEET CLOCK POLICY (user order 2026-12-10): ALL S905L2 boards at SCP-safe
+# FLEET CLOCK POLICY (my call 2026-12-10): ALL S905L2 boards at SCP-safe
 # 1200 MHz — supersedes the earlier tier-1 1536 default.
 set -u
 T=${1:-1200000000}

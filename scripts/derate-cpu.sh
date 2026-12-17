@@ -1,11 +1,11 @@
 #!/bin/bash
 # derate-cpu.sh — lower the GXLX2 CPU boost target to test/ship the
-# marginal-silicon hypothesis (p295 spontaneous hard hangs 2026-12-09/10:
+# marginal-silicon hypothesis (board-D spontaneous hard hangs 2026-12-09/10:
 # silent, no panic/pstore, sysrq dead, watchdog unfired — same signature as
-# rouge-c's proven marginal 1632MHz hang). Encoder throughput is HCODEC-bound,
+# board-C's proven marginal 1632MHz hang). Encoder throughput is HCODEC-bound,
 # so 1536 MHz costs the encode path ~nothing; user policy = stability first.
 # Usage (root, on board): bash derate-cpu.sh [target_hz]   (default 1200000000)
-# FLEET CLOCK POLICY (user order 2026-12-10): ALL S905L2 boards run SCP-safe
+# FLEET CLOCK POLICY (my call 2026-12-10): ALL S905L2 boards run SCP-safe
 # 1200 MHz — this supersedes the tier-1 1536 default; 1200 is now tier-1.
 # DRIVER-VERIFIED (2026-12-10, patch 0003 source): boost_store updates bp->target
 # on success, so the driver's one-shot delayed re-boost (probe+15 s) keeps our
@@ -14,7 +14,7 @@
 # is 600 M–2.2 G. No thermal/hotplug notifier re-applies the DT target.
 # TIERED STRATEGY (2026-12-10): tier-1 = 1536 MHz (default, near-zero encode
 # cost). If silent hangs RECUR at 1536, tier-2 = 1200000000 (50x24 MHz XTAL,
-# exact multiple -> passes driver check; equals rouge-c's proven SCP-safe
+# exact multiple -> passes driver check; equals board-C's proven SCP-safe
 # operating point where boost is disabled). Only after tier-2 also hangs
 # does the WiFi 8189es race return as prime suspect. Encode is HCODEC-bound:
 # even tier-2 costs ~nothing on throughput (hw wait 19 ms/frame dominates).

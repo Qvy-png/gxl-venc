@@ -1,8 +1,8 @@
 #!/bin/bash
 # HCODEC power-on step ladder: find which step bus-hangs the board.
-K=/home/qvy/Code/gxl-venc/deploy_key
-B=qvy@192.168.1.174
-LOG=/home/qvy/Code/gxl-venc/ladder.log
+K=~/Code/gxl-venc/deploy_key
+B=root@board-D
+LOG=~/Code/gxl-venc/ladder.log
 : > $LOG
 
 rbash() {  # run script text on board as root (password piped to sudo, remote-side)
@@ -13,10 +13,10 @@ rbash() {  # run script text on board as root (password piped to sudo, remote-si
 ensure_ko() {  # re-push the module after every reboot (tmpfs wipes /tmp)
   if ! rbash 'test -f /tmp/hcodec_probe.ko' >/dev/null 2>&1 || \
      [ "$(rbash 'md5sum /tmp/hcodec_probe.ko | cut -d" " -f1')" != "$KO_MD5" ]; then
-    scp -q -o BatchMode=yes -i $K /home/qvy/Code/gxl-venc/probe/hcodec_probe.ko $B:/tmp/
+    scp -q -o BatchMode=yes -i $K ~/Code/gxl-venc/probe/hcodec_probe.ko $B:/tmp/
   fi
 }
-KO_MD5=$(md5sum /home/qvy/Code/gxl-venc/probe/hcodec_probe.ko | cut -d' ' -f1)
+KO_MD5=$(md5sum ~/Code/gxl-venc/probe/hcodec_probe.ko | cut -d' ' -f1)
 
 wait_board() {  # $1 = max seconds
   local n=0

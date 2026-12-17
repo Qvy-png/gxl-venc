@@ -3,7 +3,7 @@
 # watchdog so marginal-silicon hard hangs self-recover instead of waiting for a
 # physical power cycle.
 #
-# WHY (offline proof, 2026-12-10 tick): meson_gxbb_wdt is clocked from <&xtal>
+# WHY (offline proof, 2026-12-10 entry): meson_gxbb_wdt is clocked from <&xtal>
 # (meson-gx.dtsi watchdog@98d0) = 24 MHz raw crystal, fully independent of the
 # CPU/PLL tree — a CPU-domain stall CANNOT stop the counter. The watchdog never
 # fired across the 22:33/22:52/01:08 hangs => it was NOT armed (systemd
