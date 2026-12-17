@@ -709,6 +709,20 @@ static u32 qdct_adv_config =
 static u32 v4_force_skip_sad;	/* 12-bit field, 0 = off (current behavior) */
 static u32 ignore_coeff;	/* 1 = near-zero coeff dropping (E7 runtime) */
 
+/* E8 second-wave candidates (agent register-mining, all live per-frame) */
+static u32 ie_me_mode_or;	/* OR into IE_ME_MODE (bit5 = disable I4x4 search) */
+static u32 v3_skip_ctl_or;	/* OR into V3_SKIP_CONTROL (bit30 = step_1_weight_enable) */
+static u32 v3_f_zero_or;	/* OR into V3_F_ZERO_CTL_1 (bits25/24 = cbp search pruning) */
+static u32 v3_skip_weight_0 = 0x10;
+static u32 v3_skip_weight_1 = 0x8;
+static u32 v3_skip_weight_2 = 0x3;
+static u32 v3_l1_f_skip_max_sad;	/* upper half of V3_L1_SKIP_MAX_SAD */
+static u32 v3_left_small_me_sad = 0x40;
+static u32 v3_left_small_ie_sad;
+static u32 qdct_mb_ctrl =
+	(1U << 29) | (1U << 28) | (1U << 20) | (1U << 19) | (1U << 18) |
+	(1U << 17) | (1U << 14) | (1U << 13) | (1U << 12) | (1U << 10);
+
 static void apply_perf_profile(void)
 {
 	if (perf_profile >= 1) {
@@ -1015,7 +1029,7 @@ static void avc_init_ie_me_parameter(struct encode_wq_s *wq, u32 quant)
 		(ie_pipeline_block & IE_PIPELINE_BLOCK_MASK) <<
 	      IE_PIPELINE_BLOCK_SHIFT;
 
-	WRITE_HREG(IE_ME_MODE, ie_me_mode);
+	WRITE_HREG(IE_ME_MODE, ie_me_mode | ie_me_mode_or);
 	WRITE_HREG(IE_REF_SEL, ie_cur_ref_sel);
 	WRITE_HREG(IE_ME_MB_TYPE, ie_me_mb_type);
 #ifdef MULTI_SLICE_MC
@@ -2456,25 +2470,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 		(1 << 9) | /* mb_info_soft_reset */
 		(1 << 0)); /* mb read buffer soft reset */
 
-	WRITE_HREG(HCODEC_QDCT_MB_CONTROL,
-		(1 << 28) | /* ignore_t_p8x8 */
-		(0 << 27) | /* zero_mc_out_null_non_skipped_mb */
-		(0 << 26) | /* no_mc_out_null_non_skipped_mb */
-		(0 << 25) | /* mc_out_even_skipped_mb */
-		(0 << 24) | /* mc_out_wait_cbp_ready */
-		(0 << 23) | /* mc_out_wait_mb_type_ready */
-		(1 << 29) | /* ie_start_int_enable */
-		(1 << 19) | /* i_pred_enable */
-		(1 << 20) | /* ie_sub_enable */
-		(1 << 18) | /* iq_enable */
-		(1 << 17) | /* idct_enable */
-		(1 << 14) | /* mb_pause_enable */
-		(1 << 13) | /* q_enable */
-		(1 << 12) | /* dct_enable */
-		(1 << 10) | /* mb_info_en */
-		(0 << 3) | /* endian */
-		(0 << 1) | /* mb_read_en */
-		(0 << 0)); /* soft reset */
+	WRITE_HREG(HCODEC_QDCT_MB_CONTROL, qdct_mb_ctrl);
 
 	WRITE_HREG(HCODEC_SAD_CONTROL,
 		(0 << 3) | /* ie_result_buff_enable */
@@ -2555,16 +2551,16 @@ static void avc_prot_init(struct encode_wq_s *wq,
 			(1 << 28) | /* v3_mv_sad_weight_enable */
 			(1 << 27) | /* v3_ipred_type_enable */
 			(v3_skip_sad_1 << 12) |
-			(v3_skip_sad_0 << 0));
+			(v3_skip_sad_0 << 0) | v3_skip_ctl_or);
 		WRITE_HREG(HCODEC_V3_SKIP_WEIGHT,
-			(V3_SKIP_WEIGHT_1 << 16) |
-			(V3_SKIP_WEIGHT_0 << 0));
+			((v3_skip_weight_1 & 0xffff) << 16) |
+			((v3_skip_weight_0 & 0xffff) << 0));
 		WRITE_HREG(HCODEC_V3_L1_SKIP_MAX_SAD,
-			(V3_LEVEL_1_F_SKIP_MAX_SAD << 16) |
+			((v3_l1_f_skip_max_sad & 0xffff) << 16) |
 			(v3_l1_skip_max_sad << 0));
 		WRITE_HREG(HCODEC_V3_L2_SKIP_WEIGHT,
 			(v3_skip_sad_2 << 16) |
-			(V3_SKIP_WEIGHT_2 << 0));
+			((v3_skip_weight_2 & 0xffff) << 0));
 		if (request != NULL) {
 			unsigned int off1, off2;
 
@@ -2581,7 +2577,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 				(0 << 24) |
 				/* v3_no_hor_when_left_zero_en */
 				(3 << 16) |  /* type_hor break */
-				((request->me_weight + off1) << 0));
+				((request->me_weight + off1) << 0) | v3_f_zero_or);
 		} else {
 			WRITE_HREG(HCODEC_V3_F_ZERO_CTL_0,
 				(V3_IE_F_ZERO_SAD_I16 << 16) |
@@ -2640,8 +2636,8 @@ static void avc_prot_init(struct encode_wq_s *wq,
 			(I16_ipred_weight_V << 8) |
 			(C_ipred_weight_DC << 0));
 		WRITE_HREG(HCODEC_V3_LEFT_SMALL_MAX_SAD,
-			(v3_left_small_max_me_sad << 16) |
-			(v3_left_small_max_ie_sad << 0));
+			(v3_left_small_me_sad << 16) |
+			(v3_left_small_ie_sad << 0));
 	}
 	WRITE_HREG(HCODEC_IE_DATA_FEED_BUFF_INFO, 0);
 	WRITE_HREG(HCODEC_CURR_CANVAS_CTRL, 0);
@@ -5254,6 +5250,26 @@ module_param(v4_force_skip_sad, uint, 0664);
 MODULE_PARM_DESC(v4_force_skip_sad, "V4 force-skip SAD (12-bit, 0=off)");
 module_param(ignore_coeff, uint, 0664);
 MODULE_PARM_DESC(ignore_coeff, "1=near-zero coefficient dropping (E7), 0=off");
+module_param(ie_me_mode_or, uint, 0664);
+MODULE_PARM_DESC(ie_me_mode_or, "OR into IE_ME_MODE (bit5=0x20 disables I4x4 intra search)");
+module_param(v3_skip_ctl_or, uint, 0664);
+MODULE_PARM_DESC(v3_skip_ctl_or, "OR into V3_SKIP_CONTROL (bit30=step_1_weight_enable)");
+module_param(v3_f_zero_or, uint, 0664);
+MODULE_PARM_DESC(v3_f_zero_or, "OR into V3_F_ZERO_CTL_1 (bits25/24=cbp-driven search pruning)");
+module_param(v3_skip_weight_0, uint, 0664);
+MODULE_PARM_DESC(v3_skip_weight_0, "V3 force-skip level-0 weight (default 0x10)");
+module_param(v3_skip_weight_1, uint, 0664);
+MODULE_PARM_DESC(v3_skip_weight_1, "V3 force-skip level-1 weight (default 0x8)");
+module_param(v3_skip_weight_2, uint, 0664);
+MODULE_PARM_DESC(v3_skip_weight_2, "V3 force-skip level-2 weight (default 0x3)");
+module_param(v3_l1_f_skip_max_sad, uint, 0664);
+MODULE_PARM_DESC(v3_l1_f_skip_max_sad, "V3 level-1 FORCE-skip max SAD, upper half (default 0=off)");
+module_param(v3_left_small_me_sad, uint, 0664);
+MODULE_PARM_DESC(v3_left_small_me_sad, "left-MB ME prune threshold (default 0x40)");
+module_param(v3_left_small_ie_sad, uint, 0664);
+MODULE_PARM_DESC(v3_left_small_ie_sad, "left-MB intra-eval prune threshold (default 0=off)");
+module_param(qdct_mb_ctrl, uint, 0664);
+MODULE_PARM_DESC(qdct_mb_ctrl, "HCODEC_QDCT_MB_CONTROL live value (bit20 ie_sub_enable, bit19 i_pred_enable)");
 
 /* the five ME early-stop globals, normally behind the dead
  * MORE_MODULE_PARAM ifdef — exposed here for the P2c(3) sweep.
