@@ -700,6 +700,15 @@ static u32 v3_skip_sad_1 = V3_FORCE_SKIP_SAD_1;
 static u32 v3_skip_sad_2 = V3_FORCE_SKIP_SAD_2;
 static u32 v3_l1_skip_max_sad = V3_LEVEL_1_SKIP_MAX_SAD;
 
+/* E6: live-exposed per-frame register values (defaults = current port values) */
+static u32 qdct_adv_config =
+	(1U << 29) | (1U << 28) | (1U << 27) | (1U << 26) | (1U << 25) |
+	(1U << 24) | (1U << 22) | (1U << 21) | (1U << 19) | (1U << 18) |
+	(1U << 14) | (1U << 12) | (1U << 10) | (1U << 9) | (1U << 8) |
+	(1U << 6) | (1U << 5) | (1U << 4) | (1U << 3) | (1U << 2) | 3U;
+static u32 v4_force_skip_sad;	/* 12-bit field, 0 = off (current behavior) */
+static u32 ignore_coeff;	/* 1 = near-zero coeff dropping (E7 runtime) */
+
 static void apply_perf_profile(void)
 {
 	if (perf_profile >= 1) {
@@ -1959,41 +1968,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 		/* detect_I16_from_I4 use qdct detected mb_type */
 		(0 << 0));
 
-	WRITE_HREG(HCODEC_QDCT_ADV_CONFIG,
-		(1 << 29) | /* mb_info_latch_no_I16_pred_mode */
-		(1 << 28) | /* ie_dma_mbxy_use_i_pred */
-		(1 << 27) | /* ie_dma_read_write_use_ip_idx */
-		(1 << 26) | /* ie_start_use_top_dma_count */
-		(1 << 25) | /* i_pred_top_dma_rd_mbbot */
-		(1 << 24) | /* i_pred_top_dma_wr_disable */
-		/* i_pred_mix -- will enable in P Picture */
-		(0 << 23) |
-		(1 << 22) | /* me_ab_rd_when_intra_in_p */
-		(1 << 21) | /* force_mb_skip_run_when_intra */
-		/* mc_out_mixed_type -- will enable in P Picture */
-		(0 << 20) |
-		(1 << 19) | /* ie_start_when_quant_not_full */
-		(1 << 18) | /* mb_info_state_mix */
-		/* mb_type_use_mix_result -- will enable in P Picture */
-		(0 << 17) |
-		/* me_cb_ie_read_enable -- will enable in P Picture */
-		(0 << 16) |
-		/* ie_cur_data_from_me -- will enable in P Picture */
-		(0 << 15) |
-		(1 << 14) | /* rem_per_use_table */
-		(0 << 13) | /* q_latch_int_enable */
-		(1 << 12) | /* q_use_table */
-		(0 << 11) | /* q_start_wait */
-		(1 << 10) | /* LUMA_16_LEFT_use_cur */
-		(1 << 9) | /* DC_16_LEFT_SUM_use_cur */
-		(1 << 8) | /* c_ref_ie_sel_cur */
-		(0 << 7) | /* c_ipred_perfect_mode */
-		(1 << 6) | /* ref_ie_ul_sel */
-		(1 << 5) | /* mb_type_use_ie_result */
-		(1 << 4) | /* detect_I16_from_I4 */
-		(1 << 3) | /* ie_not_wait_ref_busy */
-		(1 << 2) | /* ie_I16_enable */
-		(3 << 0)); /* ie_done_sel  // fastest when waiting */
+	WRITE_HREG(HCODEC_QDCT_ADV_CONFIG, qdct_adv_config);
 
 	if (request != NULL) {
 		WRITE_HREG(HCODEC_IE_WEIGHT,
@@ -2431,7 +2406,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 		((p_pic_qp % 6) << 4) |
 		((p_pic_qp / 6) << 0));
 
-#ifdef ENABLE_IGNORE_FUNCTION
+	if (ignore_coeff) {
 	WRITE_HREG(HCODEC_IGNORE_CONFIG,
 		(1 << 31) | /* ignore_lac_coeff_en */
 		(1 << 26) | /* ignore_lac_coeff_else (<1) */
@@ -2472,10 +2447,10 @@ static void avc_prot_init(struct encode_wq_s *wq,
 			(1 << 21) | /* ignore_t_lac_coeff_2 (<1) */
 			(5 << 16) | /* ignore_t_lac_coeff_1 (<5) */
 			(0 << 0));
-#else
+	} else {
 	WRITE_HREG(HCODEC_IGNORE_CONFIG, 0);
 	WRITE_HREG(HCODEC_IGNORE_CONFIG_2, 0);
-#endif
+	}
 
 	WRITE_HREG(HCODEC_QDCT_MB_CONTROL,
 		(1 << 9) | /* mb_info_soft_reset */
@@ -2571,7 +2546,7 @@ static void avc_prot_init(struct encode_wq_s *wq,
 			(0 << 19) | /* v4_force_q_y_enable */
 			(5 << 16) | /* v4_force_qr_y */
 			(6 << 12) | /* v4_force_qp_y */
-			(0 << 0)); /* v4_force_skip_sad */
+			((v4_force_skip_sad & 0xfff) << 0)); /* v4_force_skip_sad */
 
 		/* V3 Force skip */
 		WRITE_HREG(HCODEC_V3_SKIP_CONTROL,
@@ -5272,6 +5247,13 @@ MODULE_PARM_DESC(v3_skip_sad_2, "\n V3_FORCE_SKIP_SAD_2 (default 0x250)\n");
 
 module_param(v3_l1_skip_max_sad, uint, 0664);
 MODULE_PARM_DESC(v3_l1_skip_max_sad, "\n V3 level-1 skip max SAD (default 0x6)\n");
+
+module_param(qdct_adv_config, uint, 0664);
+MODULE_PARM_DESC(qdct_adv_config, "HCODEC_QDCT_ADV_CONFIG live value (bit2 ie_I16_enable, bit4 detect_I16_from_I4, bit21 force_mb_skip_run_when_intra)");
+module_param(v4_force_skip_sad, uint, 0664);
+MODULE_PARM_DESC(v4_force_skip_sad, "V4 force-skip SAD (12-bit, 0=off)");
+module_param(ignore_coeff, uint, 0664);
+MODULE_PARM_DESC(ignore_coeff, "1=near-zero coefficient dropping (E7), 0=off");
 
 /* the five ME early-stop globals, normally behind the dead
  * MORE_MODULE_PARAM ifdef — exposed here for the P2c(3) sweep.
